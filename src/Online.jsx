@@ -189,10 +189,26 @@ export default function Online({ userId, onExit }) {
 
   async function send(from, to) {
     setError("");
+    // Show the move right away, before the server has confirmed it
+    const next = new Chess();
+    if (game.pgn) next.loadPgn(game.pgn);
+    next.move({ from, to, promotion: "q" });
+    const at = Date.now() + skew;
+    const ms = color === "w" ? "white_ms" : "black_ms";
+    const clock = game.base_seconds && game.turn_started_at ? {
+      [ms]: game.days ? game.days * 86400000 : game[ms] - (at - Date.parse(game.turn_started_at)) + game.increment_seconds * 1000,
+      turn_started_at: new Date(at).toISOString()
+    } : {};
+    setGame({ ...game, pgn: next.pgn(), ...clock });
     try {
-      setGame(await call({ action: "move", gameId, from, to }));
+      const row = await call({ action: "move", gameId, from, to });
+      // The opponent's reply may already have arrived, so never go backwards
+      setGame(old => row.pgn.length < old.pgn.length ? old : row);
     } catch (e) {
       setError(e.message);
+      // The move was refused: go back to what the server has
+      const { data } = await supabase.from("games").select("*").eq("id", gameId).single();
+      if (data) setGame(data);
     }
   }
 
