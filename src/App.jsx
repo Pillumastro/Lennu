@@ -408,7 +408,7 @@ function App() {
   }
 
   if (view === "bots") {
-    return <Bots onExit={() => setView("menu")} />;
+    return <Bots profile={profile} onExit={() => setView("menu")} />;
   }
 
   if (view !== "board") {

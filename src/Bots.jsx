@@ -1,4 +1,5 @@
 import Logo from "./Logo";
+import BotPlayer from "./BotPlayer";
 import Review from "./Review";
 import ResignButton from "./ResignButton";
 import { useState, useEffect, useMemo } from "react";
@@ -21,9 +22,9 @@ const button = { background: "#81b64c", color: "white", border: "none", padding:
 const gray = { ...button, background: "#343a40" };
 const field = { display: "block", width: "100%", padding: 13, margin: "8px 0 14px", borderRadius: 7, border: "1px solid #444", background: "#111315", color: "white", fontSize: 16 };
 const off = disabled => (disabled ? { opacity: 0.45, cursor: "default" } : null);
-const size = "min(calc((100vw - 64px) / 8), 11vh, 90px)";
+const size = "max(34px, min(calc((100vw - 64px) / 8), calc((100vh - 270px) / 8), 90px))";
 
-export default function Bots({ onExit }) {
+export default function Bots({ onExit, profile }) {
   const [saved] = useState(loadBot);
   const [elo, setElo] = useState(saved?.elo ?? 700);
   const [color, setColor] = useState(saved?.color ?? "w");
@@ -182,7 +183,7 @@ export default function Bots({ onExit }) {
       <Logo onHome={onExit} />
       <main style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 50, flexWrap: "wrap", marginTop: 25 }}>
         <div>
-          <div style={{ marginBottom: 12, color: "#aaa" }}>Stockfish, {elo} ELO</div>
+          <BotPlayer bot elo={elo} />
           <div style={{ display: "grid", gridTemplateColumns: `repeat(8, ${size})`, border: "5px solid #262a2d" }}>
             {squares.map(({ piece, square, light }, index) => {
               const target = myTurn ? targets.some(m => m.to === square) : !over && premoveTargets(game, selected).includes(square);
@@ -201,7 +202,7 @@ export default function Bots({ onExit }) {
               );
             })}
           </div>
-          <div style={{ marginTop: 12, color: "#aaa" }}>You ({color === "w" ? "White" : "Black"})</div>
+          <BotPlayer profile={profile} elo={profile?.elo} />
         </div>
 
         <section style={panel}>
