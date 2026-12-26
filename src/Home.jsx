@@ -1,114 +1,46 @@
 import { useState, useEffect } from "react";
 import { supabase } from "./supabase";
-import { Chess } from "chess.js";
-import Square, { wood } from "./Square";
+import Avatar from "./Avatar";
+import PlayerProfile from "./PlayerProfile";
 
 const page = { minHeight: "100vh", background: "#111315", color: "white", fontFamily: "Arial, sans-serif", padding: 25 };
 const box = { maxWidth: 520, margin: "auto" };
 const item = { display: "block", width: "100%", textAlign: "left", background: "#1c2023", color: "white", border: "1px solid #2f3437", borderRadius: 8, padding: 18, marginBottom: 10, fontSize: 18, cursor: "pointer" };
 const link = { background: "none", border: "none", color: "#81b64c", cursor: "pointer", fontSize: 16, padding: 0 };
 
-const css = `
-#root { width: 100%; max-width: none; margin: 0; border: 0; }
-.dash { min-height: 100vh; display: flex; background: #161a1d; color: #eee; font-family: Arial, sans-serif; text-align: left; }
-.side { width: 180px; flex-shrink: 0; background: #101315; padding: 18px 10px; display: flex; flex-direction: column; gap: 4px; }
-.side b { color: #81b64c; font-size: 26px; padding: 0 10px 14px; }
-.side button { background: none; border: 0; color: #ccc; font-size: 16px; font-weight: bold; text-align: left; padding: 11px 10px; border-radius: 6px; cursor: pointer; }
-.side button:hover:enabled { background: #23282c; color: white; }
-.dash main { flex: 1; min-width: 0; padding: 24px; max-width: 1050px; margin: 0 auto; }
-.dash h2, .dash h3 { color: #eee; }
-.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
-.card { background: #22272b; border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
-.mini { display: grid; grid-template-columns: repeat(8, 1fr); border-radius: 4px; overflow: hidden; }
-.mini div { aspect-ratio: 1; display: flex; }
-.go { border: 0; border-radius: 8px; padding: 14px; font-size: 17px; font-weight: bold; color: white; background: #81b64c; cursor: pointer; }
-.dash button:disabled { opacity: 0.45; cursor: default; }
-.row { display: flex; justify-content: space-between; gap: 10px; padding: 12px 0; border-top: 1px solid #333a3f; }
-@media (max-width: 700px) {
-  .dash { flex-direction: column; }
-  .side { width: auto; flex-direction: row; flex-wrap: wrap; align-items: center; padding: 10px; }
-  .side b { padding: 0 8px; }
-  .dash main { padding: 14px; box-sizing: border-box; width: 100%; }
-}
-`;
-
-const START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
-const cards = [
-  ["online", "Play a friend", "Send an invite link", "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3", true],
-  ["bots", "Play Stockfish", "13 levels, 100 to 3200", START, false],
-  ["board", "Practice board", "Two players, one screen", "r2q1rk1/ppp2ppp/2np1n2/2b1p1B1/2B1P1b1/2NP1N2/PPP2PPP/R2Q1RK1 w - - 6 8", false]
-];
-
-function MiniBoard({ fen }) {
-  return (
-    <div className="mini">
-      {new Chess(fen).board().flatMap((row, r) => row.map((piece, c) => (
-        <div key={r * 8 + c} className="cg-wrap" style={{ background: wood((r + c) % 2 === 0) }}>
-          <Square piece={piece} square="" index={-1} />
-        </div>
-      )))}
-    </div>
-  );
-}
-
 export function Menu({ profile, loggedIn, onSelect, onLogout }) {
-  const [games, setGames] = useState([]);
-  const id = profile?.id;
-
-  useEffect(() => {
-    if (!id) return;
-    let active = true;
-    supabase.from("games")
-      .select("id, white, result, created_at, w:profiles!games_white_fkey(username), b:profiles!games_black_fkey(username)")
-      .eq("status", "finished")
-      .or(`white.eq.${id},black.eq.${id}`)
-      .order("created_at", { ascending: false })
-      .limit(5)
-      .then(({ data }) => active && setGames(data ?? []));
-    return () => { active = false; };
-  }, [id]);
-
-  const links = [["online", "Play online", !loggedIn], ["bots", "Bots"], ["board", "Practice"],
-    ["history", "History", !loggedIn], ["stats", "Stats", !loggedIn], ["profile", "Profile", !profile]];
-
+  const [showProfile, setShowProfile] = useState(false);
+  const options = [
+    ["online", "Play Online", "Invite a friend with a link", !loggedIn],
+    ["bots", "Play Bots", "Coming soon", true],
+    ["board", "Practice board", "Two players on one screen", false],
+    ["history", "Game history", "Your finished online games", !loggedIn],
+    ["stats", "Stats", "Wins, losses and draws", !loggedIn],
+    ["avatar", "Edit Profile Picture", "Upload a photo or pick an avatar", !profile]
+  ];
   return (
-    <div className="dash">
-      <style>{css}</style>
-      <nav className="side">
-        <b>1CHESS</b>
-        {links.map(([to, label, off]) => <button key={to} disabled={off} onClick={() => onSelect(to)}>{label}</button>)}
-        <button onClick={onLogout}>{loggedIn ? "Log out" : "Exit guest"}</button>
-      </nav>
-      <main>
-        <h2>{profile ? `${profile.username} (${profile.elo})` : loggedIn ? "" : "Welcome, guest"}</h2>
-        {!loggedIn && <p style={{ color: "#aaa" }}>Log in to play online and keep your game history.</p>}
-        <div className="cards">
-          {cards.map(([to, title, note, fen, needsLogin]) => (
-            <div key={to} className="card">
-              <MiniBoard fen={fen} />
-              <div style={{ color: "#aaa" }}>{note}</div>
-              <button className="go" disabled={needsLogin && !loggedIn} onClick={() => onSelect(to)}>{title}</button>
-            </div>
-          ))}
-        </div>
-        {loggedIn && (
-          <div className="card" style={{ marginTop: 14 }}>
-            <h3 style={{ margin: 0 }}>Recent games</h3>
-            {!games.length && <div style={{ color: "#aaa" }}>No finished online games yet.</div>}
-            {games.map(g => {
-              const mine = g.white === id ? "White" : "Black";
-              const outcome = g.result === "Draw" ? "Draw" : g.result?.startsWith(mine) ? "Win" : "Loss";
-              return (
-                <div key={g.id} className="row">
-                  <span>vs {(mine === "White" ? g.b : g.w)?.username ?? "Unknown"}</span>
-                  <span style={{ color: outcome === "Win" ? "#81b64c" : outcome === "Loss" ? "#e0655f" : "#aaa" }}>{outcome}</span>
-                  <span style={{ color: "#aaa" }}>{new Date(g.created_at).toLocaleDateString()}</span>
-                </div>
-              );
-            })}
-          </div>
+    <div style={page}>
+      <div style={box}>
+        <h1 style={{ color: "#81b64c" }}>1CHESS</h1>
+        {profile ? (
+          <button onClick={() => setShowProfile(true)}
+            style={{ ...link, color: "#aaa", display: "inline-flex", alignItems: "center", gap: 10, marginBottom: 16 }}>
+            <Avatar profile={profile} size={48} />
+            {profile.username}, {profile.elo} ELO
+          </button>
+        ) : (
+          <p>{loggedIn ? "" : "Playing as guest. Log in for online play and history."}</p>
         )}
-      </main>
+        {showProfile && profile && <PlayerProfile player={profile} onClose={() => setShowProfile(false)} onEdit={() => onSelect("avatar")} />}
+        {options.map(([id, title, note, off]) => (
+          <button key={id} disabled={off} onClick={() => onSelect(id)}
+            style={{ ...item, opacity: off ? 0.45 : 1, cursor: off ? "default" : "pointer" }}>
+            {title}
+            <div style={{ color: "#aaa", fontSize: 14, marginTop: 4 }}>{note}</div>
+          </button>
+        ))}
+        <button style={link} onClick={onLogout}>{loggedIn ? "Log out" : "Exit guest"}</button>
+      </div>
     </div>
   );
 }
@@ -116,11 +48,12 @@ export function Menu({ profile, loggedIn, onSelect, onLogout }) {
 export function Records({ userId, view, onBack }) {
   const [games, setGames] = useState(null);
   const [error, setError] = useState("");
+  const [player, setPlayer] = useState(null);
 
   useEffect(() => {
     let active = true;
     supabase.from("games")
-      .select("id, white, result, created_at, w:profiles!games_white_fkey(username), b:profiles!games_black_fkey(username)")
+      .select("id, white, result, created_at, w:profiles!games_white_fkey(*), b:profiles!games_black_fkey(*)")
       .eq("status", "finished")
       .or(`white.eq.${userId},black.eq.${userId}`)
       .order("created_at", { ascending: false })
@@ -136,7 +69,7 @@ export function Records({ userId, view, onBack }) {
   const rows = (games ?? []).map(g => {
     const mine = g.white === userId ? "White" : "Black";
     const outcome = g.result === "Draw" ? "Draw" : g.result?.startsWith(mine) ? "Win" : "Loss";
-    const opponent = (mine === "White" ? g.b : g.w)?.username ?? "Unknown";
+    const opponent = mine === "White" ? g.b : g.w;
     return { id: g.id, outcome, opponent, mine, date: new Date(g.created_at).toLocaleDateString() };
   });
   const count = o => rows.filter(r => r.outcome === o).length;
@@ -160,10 +93,18 @@ export function Records({ userId, view, onBack }) {
         )}
         {view === "history" && rows.map(r => (
           <div key={r.id} style={{ ...item, cursor: "default" }}>
-            {r.outcome} vs {r.opponent}
+            {r.outcome} vs{" "}
+            {r.opponent ? (
+              <button onClick={() => setPlayer(r.opponent)}
+                style={{ ...link, color: "white", fontSize: 18, display: "inline-flex", alignItems: "center", gap: 8 }}>
+                <Avatar profile={r.opponent} size={32} />
+                {r.opponent.username}
+              </button>
+            ) : "Unknown"}
             <div style={{ color: "#aaa", fontSize: 14, marginTop: 4 }}>You played {r.mine}, started {r.date}</div>
           </div>
         ))}
+        {player && <PlayerProfile player={player} onClose={() => setPlayer(null)} />}
       </div>
     </div>
   );
