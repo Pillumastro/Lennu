@@ -2,6 +2,7 @@ import Avatar from "./Avatar";
 import Flag from "./Flag";
 import Logo from "./Logo";
 import Review from "./Review";
+import Analysis from "./Analysis";
 import SideBar from "./SideBar";
 import HistoryBoard from "./HistoryBoard";
 import { loadBotGames } from "./saves";
@@ -57,6 +58,17 @@ export const css = `
 .resume .row { align-items: center; padding: 7px 0; }
 .resume button { border: 0; border-radius: 6px; padding: 4px 9px; margin-left: 4px; cursor: pointer; color: white; background: #343a40; }
 .row { display: flex; justify-content: space-between; gap: 10px; padding: 12px 0; border-top: 1px solid #333a3f; }
+.row.game { align-items: center; flex-wrap: wrap; }
+.thumb { width: 112px; flex-shrink: 0; }
+.thumb > div { margin: 0 !important; }
+.who { flex: 1; min-width: 140px; }
+.mark { width: 22px; height: 22px; border-radius: 5px; display: grid; place-items: center; color: #ddd; font-size: 20px; font-weight: bold; line-height: 1; }
+.mark.win { background: #5fa832; }
+.mark.loss { background: #e0433d; }
+.mark.draw { background: #6b737a; }
+.actions { display: flex; gap: 6px; }
+.actions button { border: 0; border-radius: 6px; padding: 8px 12px; background: #343a40; color: white; font-weight: bold; cursor: pointer; }
+.actions button:hover:enabled { background: #454c54; }
 @media (max-width: 700px) {
   .dash { flex-direction: column; }
   .side { position: static; height: auto; width: auto; flex-direction: row; flex-wrap: wrap; align-items: center; padding: 10px; overflow: visible; }
@@ -89,6 +101,7 @@ export function MiniBoard({ fen }) {
 
 export function Menu({ profile, loggedIn, onSelect, onLogout }) {
   const [games, setGames] = useState([]);
+  const [viewing, setViewing] = useState(null); // { mode, pgn, color } for a recent game
   const id = profile?.id;
   const [open, setOpen] = useState([]);
   const bot = loadBot();
@@ -127,7 +140,7 @@ export function Menu({ profile, loggedIn, onSelect, onLogout }) {
     if (!id) return;
     let active = true;
     supabase.from("games")
-      .select("id, white, result, created_at, w:profiles!games_white_fkey(*), b:profiles!games_black_fkey(*)")
+      .select("id, white, result, pgn, created_at, w:profiles!games_white_fkey(*), b:profiles!games_black_fkey(*)")
       .eq("status", "finished")
       .or(`white.eq.${id},black.eq.${id}`)
       .order("created_at", { ascending: false })
@@ -135,6 +148,11 @@ export function Menu({ profile, loggedIn, onSelect, onLogout }) {
       .then(({ data }) => active && setGames(data ?? []));
     return () => { active = false; };
   }, [id]);
+
+  if (viewing) {
+    const View = viewing.mode === "review" ? Review : Analysis;
+    return <View pgn={viewing.pgn} color={viewing.color} onClose={() => setViewing(null)} />;
+  }
 
   return (
     <div className="dash">
@@ -178,11 +196,18 @@ export function Menu({ profile, loggedIn, onSelect, onLogout }) {
             {games.map(g => {
               const mine = g.white === id ? "White" : "Black";
               const outcome = g.result === "Draw" ? "Draw" : g.result?.startsWith(mine) ? "Win" : "Loss";
+              const opponent = mine === "White" ? g.b : g.w;
+              const color = mine === "White" ? "w" : "b";
               return (
-                <div key={g.id} className="row">
-                  <span>vs <Avatar profile={mine === "White" ? g.b : g.w} size={24} /> {(mine === "White" ? g.b : g.w)?.username ?? "Unknown"} <Flag code={(mine === "White" ? g.b : g.w)?.country} /></span>
-                  <span style={{ color: outcome === "Win" ? "#81b64c" : outcome === "Loss" ? "#e0655f" : "#aaa" }}>{outcome}</span>
+                <div key={g.id} className="row game">
+                  <div className="thumb">{g.pgn && <HistoryBoard pgn={g.pgn} flip={mine === "Black"} />}</div>
+                  <span className="who">vs <Avatar profile={opponent} size={24} /> {opponent?.username ?? "Unknown"} <Flag code={opponent?.country} /></span>
+                  <span className={`mark ${outcome.toLowerCase()}`} role="img" aria-label={outcome} title={outcome}>{{ Win: "+", Loss: "−", Draw: "=" }[outcome]}</span>
                   <span style={{ color: "#aaa" }}>{new Date(g.created_at).toLocaleDateString()}</span>
+                  <span className="actions">
+                    <button disabled={!g.pgn} onClick={() => setViewing({ mode: "analyze", pgn: g.pgn, color })}>Analyze</button>
+                    <button disabled={!g.pgn} onClick={() => setViewing({ mode: "review", pgn: g.pgn, color })}>Game review</button>
+                  </span>
                 </div>
               );
             })}
