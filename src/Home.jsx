@@ -39,7 +39,7 @@ export const css = `
 .side button.on { background: #23282c; color: white; }
 .foot { margin-top: auto; display: flex; flex-direction: column; gap: 6px; }
 .dash .me { display: flex; align-items: center; gap: 8px; padding: 8px; text-align: left; }
-.tools { display: flex; gap: 6px; border-top: 1px solid #2f3437; padding-top: 6px; }
+.tools { display: flex; justify-content: center; gap: 14px; border-top: 1px solid #2f3437; padding-top: 6px; }
 .side .tools button { width: 44px; height: 44px; justify-content: center; padding: 0; }
 .side .me b { padding: 0; color: white; font-size: 14px; white-space: normal; overflow: visible; overflow-wrap: anywhere; }
 .side .tools .premium { background: linear-gradient(135deg, #ffe58a, #e8a825); box-shadow: 0 0 10px #ffc93c66; }
