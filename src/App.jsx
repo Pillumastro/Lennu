@@ -405,7 +405,7 @@ function App() {
   }
 
   if (view === "settings") {
-    return <Settings onBack={() => setView("menu")} />;
+    return <Settings onBack={() => setView("menu")} loggedIn={!!session} onLogout={logout} />;
   }
 
   if (view === "openings") {
