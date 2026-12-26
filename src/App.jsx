@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { Chess } from "chess.js";
+import Square, { wood } from "./Square";
 import { supabase } from "./supabase";
 import Online from "./Online";
 import Bots from "./Bots";
@@ -450,11 +451,10 @@ function App() {
                 return (
                   <div
                     key={square}
+                    className="cg-wrap"
                     onClick={() => clickSquare(square)}
                     style={{
-                      background: isSelected
-                        ? "#baca44"
-                        : light ? "#eeeed2" : "#769656",
+                      background: wood(light, isSelected),
                       width: "min(10vw, 68px)",
                       height: "min(10vw, 68px)",
                       display: "flex",
@@ -469,8 +469,7 @@ function App() {
                         : "none"
                     }}
                   >
-                    {/* \uFE0E stops phones showing pieces as emoji */}
-                    {piece && pieces[piece.color][piece.type] + "\uFE0E"}
+                    <Square piece={piece} square={square} index={r * 8 + c} light={light} />
 
                     {isMove && (
                       <div style={{

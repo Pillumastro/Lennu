@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import { Chess } from "chess.js";
+import Square, { wood } from "./Square";
 import { LEVELS, think, toMove } from "./engine";
 
 const pieces = {
@@ -119,19 +120,18 @@ export default function Bots({ onExit }) {
         <div>
           <div style={{ marginBottom: 12, color: "#aaa" }}>Stockfish, {elo} ELO</div>
           <div style={{ display: "grid", gridTemplateColumns: `repeat(8, ${size})`, border: "5px solid #262a2d" }}>
-            {squares.map(({ piece, square, light }) => {
+            {squares.map(({ piece, square, light }, index) => {
               const target = targets.some(m => m.to === square);
               return (
-                <div key={square} onClick={() => clickSquare(square)} style={{
+                <div key={square} className="cg-wrap" onClick={() => clickSquare(square)} style={{
                   width: size, height: size, display: "flex", justifyContent: "center", alignItems: "center",
-                  fontSize: "min(8vw, 52px)", cursor: "pointer",
-                  background: selected === square ? "#baca44" : light ? "#eeeed2" : "#769656",
+                  position: "relative", cursor: "pointer",
+                  background: wood(light, selected === square),
                   boxShadow: target ? "inset 0 0 0 5px #0004" : "none",
                   color: piece?.color === "w" ? "#fff" : "#111",
                   textShadow: piece?.color === "w" ? "1px 2px 3px #333" : "none"
                 }}>
-                  {/* \uFE0E stops phones showing pieces as emoji */}
-                  {piece && pieces[piece.color][piece.type] + "\uFE0E"}
+                  <Square piece={piece} square={square} index={index} light={light} />
                 </div>
               );
             })}
