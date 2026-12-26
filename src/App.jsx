@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { Chess } from "chess.js";
 import { supabase } from "./supabase";
 import Online from "./Online";
+import Bots from "./Bots";
 import { Menu, Records } from "./Home";
 
 const pieces = {
@@ -376,6 +377,10 @@ function App() {
 
   if (session && (view === "history" || view === "stats")) {
     return <Records userId={userId} view={view} onBack={() => setView("menu")} />;
+  }
+
+  if (view === "bots") {
+    return <Bots onExit={() => setView("menu")} />;
   }
 
   if (view !== "board") {
