@@ -11,7 +11,7 @@ export function wood(light, selected) {
 }
 
 // Contents of one square: piece plus the edge coordinates. index is the position on screen.
-export default function Square({ piece, square, index, light, dot }) {
+export default function Square({ piece, square, index, light, dot, gray }) {
   const label = { position: "absolute", fontSize: "min(2.6vw, 15px)", lineHeight: 1, fontWeight: "bold", color: light ? "#8c5f3b" : "#ead3a8", pointerEvents: "none" };
   return (
     <>
@@ -22,7 +22,7 @@ export default function Square({ piece, square, index, light, dot }) {
         "aria-label": `${piece.color === "w" ? "white" : "black"} ${names[piece.type]}`,
         style: {
           width: "100%", height: "100%", backgroundSize: "cover", pointerEvents: "none",
-          filter: piece.color === "w" ? "sepia(0.25)" : "brightness(1.15) sepia(0.2)"
+          filter: gray ? "grayscale(1) opacity(0.6)" : piece.color === "w" ? "sepia(0.25)" : "brightness(1.15) sepia(0.2)"
         }
       })}
       {dot && <span style={{ position: "absolute", top: "36%", left: "36%", width: "28%", height: "28%", borderRadius: "50%", background: "#0006", zIndex: 1, pointerEvents: "none" }} />}

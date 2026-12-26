@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { Chess } from "chess.js";
 import { useMoveSound } from "./sounds";
+import { premoveTargets } from "./premove";
 import Square, { wood, squareProps, castleTarget } from "./Square";
 import { LEVELS, think, toMove } from "./engine";
 
@@ -32,6 +33,19 @@ export default function Bots({ onExit }) {
     return g;
   }, [history]);
   useMoveSound(game);
+  const [premove, setPremove] = useState(null);
+
+  // Plays the premove once it is your turn, if it is legal by then
+  useEffect(() => {
+    if (!premove || !myTurn || over) return;
+    const timer = setTimeout(() => {
+      const to = castleTarget(game, premove.from, premove.to);
+      const move = game.moves({ square: premove.from, verbose: true }).find(m => m.to === to);
+      if (move) setHistory([...history, premove.from + to + (move.promotion ? "q" : "")]);
+      setPremove(null);
+    }, 150);
+    return () => clearTimeout(timer);
+  }, [premove, myTurn, over, game, history]);
 
   const over = resigned || game.isGameOver();
   const myTurn = game.turn() === color;
@@ -49,6 +63,7 @@ export default function Bots({ onExit }) {
   }, [started, over, myTurn, failed, history, elo]);
 
   function reset() {
+    setPremove(null);
     setHistory([]);
     setSelected(null);
     setPromotion(null);
@@ -90,7 +105,15 @@ export default function Bots({ onExit }) {
   }
 
   function clickSquare(square) {
-    if (over || !myTurn || promotion) return;
+    if (over || promotion) return;
+    if (!myTurn) {
+      setPremove(null);
+      if (!premove && premoveTargets(game, selected).includes(square)) {
+        setPremove({ from: selected, to: square });
+        setSelected(null);
+      } else setSelected(game.get(square)?.color === color ? square : null);
+      return;
+    }
     const to = castleTarget(game, selected, square);
     const move = targets.find(m => m.to === to);
     if (move?.promotion) setPromotion(selected + square);
@@ -101,6 +124,7 @@ export default function Bots({ onExit }) {
   // Undo returns to your previous turn
   const keep = history.length - (myTurn ? 2 : 1);
   function undo() {
+    setPremove(null);
     setHistory(history.slice(0, keep));
     setSelected(null);
     setPromotion(null);
@@ -130,16 +154,18 @@ export default function Bots({ onExit }) {
           <div style={{ marginBottom: 12, color: "#aaa" }}>Stockfish, {elo} ELO</div>
           <div style={{ display: "grid", gridTemplateColumns: `repeat(8, ${size})`, border: "5px solid #262a2d" }}>
             {squares.map(({ piece, square, light }, index) => {
-              const target = targets.some(m => m.to === square);
+              const target = myTurn ? targets.some(m => m.to === square) : !over && premoveTargets(game, selected).includes(square);
+              const ghost = !over && premove?.to === square;
+              const shown = ghost ? game.get(premove.from) : !over && premove?.from === square ? null : piece;
               return (
-                <div key={square} className="cg-wrap" {...squareProps(square, clickSquare, !over && myTurn && piece?.color === color)} style={{
+                <div key={square} className="cg-wrap" {...squareProps(square, clickSquare, !over && piece?.color === color)} style={{
                   width: size, height: size, display: "flex", justifyContent: "center", alignItems: "center",
                   position: "relative", cursor: "pointer", touchAction: "none", userSelect: "none",
                   background: wood(light, selected === square),
                   color: piece?.color === "w" ? "#fff" : "#111",
                   textShadow: piece?.color === "w" ? "1px 2px 3px #333" : "none"
                 }}>
-                  <Square piece={piece} square={square} index={index} light={light} dot={target} />
+                  <Square gray={ghost} piece={shown} square={square} index={index} light={light} dot={target} />
                 </div>
               );
             })}
@@ -163,7 +189,7 @@ export default function Bots({ onExit }) {
           {failed && <button style={button} onClick={() => setFailed(false)}>Try again</button>}
           <button style={button} onClick={reset}>New game</button>
           <button style={{ ...button, ...off(keep < 0 || resigned) }} disabled={keep < 0 || resigned} onClick={undo}>Undo</button>
-          <button style={{ ...button, ...off(over) }} disabled={over} onClick={() => { setResigned(true); setPromotion(null); setSelected(null); }}>Resign</button>
+          <button style={{ ...button, ...off(over) }} disabled={over} onClick={() => { setResigned(true); setPremove(null); setPromotion(null); setSelected(null); }}>Resign</button>
           <button style={gray} onClick={() => { reset(); setStarted(false); }}>Change level or colour</button>
           <button style={gray} onClick={onExit}>Back to menu</button>
         </section>
