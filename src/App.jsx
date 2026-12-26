@@ -440,7 +440,7 @@ function App() {
 
           <div style={{
             display: "grid",
-            gridTemplateColumns: "repeat(8, min(10vw, 68px))",
+            gridTemplateColumns: "repeat(8, min(calc((100vw - 64px) / 8), 11vh, 90px))",
             border: "5px solid #262a2d"
           }}>
             {board.flatMap((row, r) =>
@@ -457,8 +457,8 @@ function App() {
                     {...squareProps(square, clickSquare, piece?.color === game.turn())}
                     style={{
                       background: wood(light, isSelected),
-                      width: "min(10vw, 68px)",
-                      height: "min(10vw, 68px)",
+                      width: "min(calc((100vw - 64px) / 8), 11vh, 90px)",
+                      height: "min(calc((100vw - 64px) / 8), 11vh, 90px)",
                       display: "flex",
                       justifyContent: "center",
                       alignItems: "center",

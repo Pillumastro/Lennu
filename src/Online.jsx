@@ -132,14 +132,14 @@ export default function Online({ userId, onExit }) {
           {game.status === "waiting" && (
             <button style={btn} onClick={() => navigator.clipboard.writeText(window.location.href)}>Copy invite link</button>
           )}
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(8, min(11vw, 68px))", justifyContent: "center" }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(8, min(calc((100vw - 64px) / 8), 11vh, 90px))", justifyContent: "center" }}>
             {cells.map(({ piece, square, light }, index) => {
               const ghost = playing && premove?.to === square;
               const shown = ghost ? chess.get(premove.from) : playing && premove?.from === square ? null : piece;
               const dot = myTurn ? targets.includes(square) : playing && premoveTargets(chess, selected).includes(square);
               return (
               <div key={square} className="cg-wrap" {...squareProps(square, click, playing && piece?.color === color)} style={{
-                height: "min(11vw, 68px)", display: "flex", justifyContent: "center", alignItems: "center",
+                height: "min(calc((100vw - 64px) / 8), 11vh, 90px)", display: "flex", justifyContent: "center", alignItems: "center",
                 position: "relative", cursor: "pointer", touchAction: "none", userSelect: "none",
                 background: wood(light, selected === square),
                 color: piece?.color === "w" ? "#fff" : "#111",

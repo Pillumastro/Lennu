@@ -15,7 +15,7 @@ const button = { background: "#81b64c", color: "white", border: "none", padding:
 const gray = { ...button, background: "#343a40" };
 const field = { display: "block", width: "100%", padding: 13, margin: "8px 0 14px", borderRadius: 7, border: "1px solid #444", background: "#111315", color: "white", fontSize: 16 };
 const off = disabled => (disabled ? { opacity: 0.45, cursor: "default" } : null);
-const size = "min(10vw, 68px)";
+const size = "min(calc((100vw - 64px) / 8), 11vh, 90px)";
 
 export default function Bots({ onExit }) {
   const [elo, setElo] = useState(700);
