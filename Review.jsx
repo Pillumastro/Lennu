@@ -30,12 +30,13 @@ function useAnalysis(fens) {
     worker.onerror = () => setFailed(true);
     worker.onmessage = ({ data }) => {
       const line = String(data);
-      if (line === "uciok") { worker.postMessage("setoption name MultiPV value 2"); worker.postMessage("isready"); }
+      if (line === "uciok") { worker.postMessage("setoption name MultiPV value 3"); worker.postMessage("isready"); }
       else if (line === "readyok") next();
       else if (line.startsWith("info") && !/bound/.test(line)) {
         const m = line.match(/ score (cp|mate) (-?\d+)/);
-        if (m) lines[(line.match(/ multipv (\d+)/)?.[1] ?? 1) - 1] = m[1] === "cp" ? { cp: m[2] * sign() } : { mate: m[2] * sign(), cp: 0 };
-      } else if (line.startsWith("bestmove")) save({ ...lines[0], second: lines[1], best: line.split(" ")[1] });
+        const move = line.match(/ pv (\S+)/)?.[1];
+        if (m) lines[(line.match(/ multipv (\d+)/)?.[1] ?? 1) - 1] = m[1] === "cp" ? { cp: m[2] * sign(), move } : { mate: m[2] * sign(), cp: 0, move };
+      } else if (line.startsWith("bestmove")) save({ ...lines[0], second: lines[1], top: lines, best: line.split(" ")[1] });
     };
     worker.postMessage("uci");
     return () => worker.terminate();
@@ -69,7 +70,7 @@ const bang = x => <g key={x}><path d={`M${x} 4.6V11.4`} /><path d={`M${x} 15.4v.
 const query = x => <g key={x}><path d={`M${x - 2.6} 6.8C${x - 2.4} 3.6 ${x + 2.8} 3.6 ${x + 2.8} 7C${x + 2.8} 9.2 ${x} 9.2 ${x} 11.8`} /><path d={`M${x} 15.4v.01`} /></g>;
 const tick = <path d="M5 10.4l3.4 3.4L15 6.8" />;
 const SYMBOLS = {
-  Book: <path d="M10 5.500C8 4 5.500 4 4 4.800V15c1.500-.8 4-.8 6 .7 2-1.500 4.500-1.500 6-.7V4.800C14.500 4 12 4 10 5.500zM10 5.500v10" />,
+  Book: <path className="solid" d="M9.3 6.2C7.7 4.8 5.6 4.5 3.5 5v9.6c2.1-.5 4.2-.2 5.8 1zM10.7 6.2c1.6-1.4 3.7-1.7 5.8-1.2v9.6c-2.1-.5-4.2-.2-5.8 1z" />,
   Brilliant: [bang(7.3), bang(12.7)], Great: bang(10),
   Best: <path className="solid" d="M10 3.2l2 4.4 4.8.5-3.6 3.2 1 4.8L10 13.6l-4.2 2.5 1-4.8-3.6-3.2 4.8-.5z" />,
   Excellent: tick, Good: tick, Inaccuracy: [query(7.6), bang(14.4)], Mistake: query(10), Blunder: [query(6), query(14)]
@@ -114,10 +115,12 @@ export default function Review({ pgn, color = "w", onClose }) {
   const [evals, failed] = useAnalysis(fens);
   const [ply, setPly] = useState(0);
   const [better, setBetter] = useState(false); // show the position before, with the better move
+  const [listed, setListed] = useState(false); // show the list of better moves
+  const [choice, setChoice] = useState(null); // the move picked from that list
   const [arrows, setArrows] = useState(true);
   const [sound, setOn] = useState(soundOn);
   const board = useRef(null), list = useRef(null), previous = useRef(0);
-  const go = n => { setBetter(false); setPly(Math.max(0, Math.min(moves.length, n))); };
+  const go = n => { setBetter(false); setListed(false); setChoice(null); setPly(Math.max(0, Math.min(moves.length, n))); };
 
   useEffect(() => {
     const onKey = e => {
@@ -151,12 +154,18 @@ export default function Review({ pgn, color = "w", onClose }) {
   const book = useBookLength(moves);
   const kinds = moves.map((m, i) => i < book ? "Book" : classify(m, evals[i], evals[i + 1]));
   const played = moves[ply - 1], kind = kinds[ply - 1];
-  const canImprove = played && kind !== "Book" && evals[ply - 1] && played.lan !== evals[ply - 1].best;
-  const comparing = better && canImprove;
+  const bad = ["Inaccuracy", "Mistake", "Blunder"].includes(kind);
+  const options = bad ? (evals[ply - 1]?.top ?? []).filter(o => o.move && o.move !== played.lan) : [];
+  const picked = options[choice];
+  const canImprove = !bad && played && kind !== "Book" && evals[ply - 1] && played.lan !== evals[ply - 1].best;
+  const comparing = (better && canImprove) || !!picked;
   const shown = comparing ? ply - 1 : ply;
   const current = evals[shown];
-  const san = (i) => evals[i]?.best && evals[i].best !== "(none)" ? new Chess(fens[i]).move({ from: evals[i].best.slice(0, 2), to: evals[i].best.slice(2, 4), promotion: evals[i].best[4] }).san : null;
-  const best = san(shown) && current.best;
+  const toSan = (i, lan) => new Chess(fens[i]).move({ from: lan.slice(0, 2), to: lan.slice(2, 4), promotion: lan[4] }).san;
+  const san = i => evals[i]?.best && evals[i].best !== "(none)" ? toSan(i, evals[i].best) : null;
+  const best = picked ? picked.move : san(shown) && current.best;
+  // Score of a suggested move, from White's side
+  const score = o => (o.mate < 0 ? "-" : "") + text(o);
   const white = current ? chance(current) : 0.5;
   const flip = color === "b";
   const cells = new Chess(fens[shown]).board().flatMap((row, r) =>
@@ -164,8 +173,8 @@ export default function Review({ pgn, color = "w", onClose }) {
   if (flip) cells.reverse();
   const side = c => <div className="rv-side"><i className={c} />{c === "w" ? "White" : "Black"}</div>;
   const move = i => moves[i] ? (
-    <button className="rv-move" aria-current={ply === i + 1 || undefined} onClick={() => go(i + 1)}>
-      {moves[i].san}{kinds[i] && <Badge kind={kinds[i]} />}
+    <button className={`rv-move${["Inaccuracy", "Mistake", "Blunder"].includes(kinds[i]) ? ` ${kinds[i].toLowerCase()}` : ""}`} aria-current={ply === i + 1 || undefined} onClick={() => go(i + 1)}>
+      {moves[i].san}{["Book", "Brilliant", "Great", "Inaccuracy", "Mistake", "Blunder"].includes(kinds[i]) && <Badge kind={kinds[i]} />}
     </button>
   ) : <span />;
 
@@ -185,12 +194,15 @@ export default function Review({ pgn, color = "w", onClose }) {
             </div>
             <div className="rv-board" ref={board}>
               {cells.map(({ piece, square, light }, i) => (
-                <div key={square} data-at={square} className="cg-wrap rv-square" style={{ background: wood(light, played?.from === square || played?.to === square) }}>
+                <div key={square} data-at={square} className="cg-wrap rv-square" style={{ background: !comparing && kind === "Great" && (played.from === square || played.to === square)
+                  // A see-through wash of the badge colour over the wood, behind the piece
+                  ? `linear-gradient(${KINDS.Great[1]}99, ${KINDS.Great[1]}99), ${wood(light)}`
+                  : wood(light, played?.from === square || played?.to === square) }}>
                   <Square piece={piece} square={square} index={i} light={light} />
                   {!comparing && kind && played.to === square && <Badge kind={kind} />}
                 </div>
               ))}
-              {arrows && best && <Arrow move={best} flip={flip} />}
+              {(arrows || picked) && best && <Arrow move={best} flip={flip} />}
             </div>
           </div>
           {side(flip ? "b" : "w")}
@@ -202,8 +214,17 @@ export default function Review({ pgn, color = "w", onClose }) {
           <OpeningName moves={moves.slice(0, ply).map(m => m.san)} />
           <div className="rv-card">
             <strong>{played ? `${played.san}${kind ? ` is ${kind === "Book" ? "a book move" : kind === "Best" ? "the best move" : kind === "Inaccuracy" ? "an inaccuracy" : kind === "Excellent" ? "excellent" : kind === "Good" || kind === "Great" ? `a ${kind.toLowerCase()} move` : `a ${kind.toLowerCase()}`}` : ""}` : "Starting position"}</strong>
-            <p>{comparing ? `Better was ${san(shown)}.` : san(ply) ? `Arrow: ${new Chess(fens[ply]).turn() === "w" ? "White" : "Black"}’s best ${played ? "reply" : "move"}, ${san(ply)}.` : current ? "The game is over." : "Waiting for Stockfish."}</p>
+            <p>{picked ? `${toSan(shown, picked.move)} instead of ${played.san}.` : comparing ? `Better was ${san(shown)}.` : san(ply) ? `Arrow: ${new Chess(fens[ply]).turn() === "w" ? "White" : "Black"}’s best ${played ? "reply" : "move"}, ${san(ply)}.` : current ? "The game is over." : "Waiting for Stockfish."}</p>
             {canImprove && <button onClick={() => setBetter(!better)}>{comparing ? "Back to the game move" : `Show better move (${san(ply - 1)})`}</button>}
+            {options.length > 0 && <button aria-expanded={listed} onClick={() => { setListed(!listed); setChoice(null); }}>{listed ? "Back to the game move" : "What would’ve been better?"}</button>}
+            {listed && <div className="rv-better">
+              {options.map((o, i) => (
+                <button key={o.move} aria-pressed={choice === i} onClick={() => setChoice(i)}>
+                  <span>{i + 1}. {toSan(ply - 1, o.move)}</span><span>{score(o)}</span>
+                </button>
+              ))}
+              <small>Tap a move to see it. Plus favors White, minus favors Black.</small>
+            </div>}
           </div>
           <div className="rv-moves" ref={list}>
             {moves.map((m, i) => i % 2 === 0 && <div className="rv-pair" key={i}><span>{i / 2 + 1}</span>{move(i)}{move(i + 1)}</div>)}
@@ -218,11 +239,15 @@ export default function Review({ pgn, color = "w", onClose }) {
             <label><input type="checkbox" checked={sound} onChange={e => { setSound(e.target.checked); setOn(e.target.checked); }} /> Sound</label>
             <label><input type="checkbox" checked={arrows} onChange={e => setArrows(e.target.checked)} /> Best move arrow</label>
           </div>
-          <table>
-            <thead><tr><th /><th>White</th><th>Black</th></tr></thead>
-            <tbody>{Object.keys(KINDS).map(k => (
-              <tr key={k}><td><Badge kind={k} />{k}</td>{["w", "b"].map(c => <td key={c}>{kinds.filter((x, i) => x === k && moves[i].color === c).length}</td>)}</tr>
-            ))}</tbody>
+          <table className="rv-summary">
+            <thead><tr><th>White</th><th aria-label="Move type" /><th>Black</th></tr></thead>
+            <tbody>{Object.keys(KINDS).map(k => {
+              const count = c => {
+                const n = kinds.filter((x, i) => x === k && moves[i].color === c).length;
+                return <td className="rv-count" style={n ? { color: KINDS[k][1] } : undefined}>{n}</td>;
+              };
+              return <tr key={k}>{count("w")}<th scope="row"><span><Badge kind={k} />{k}</span></th>{count("b")}</tr>;
+            })}</tbody>
           </table>
         </aside>
       </main>
