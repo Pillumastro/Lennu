@@ -7,10 +7,11 @@ const find = name => document.querySelector(`[data-square="${name}"]`);
 const squareAt = e => document.elementFromPoint(e.clientX, e.clientY)?.closest("[data-square]")?.dataset.square || null;
 const centre = r => [r.left + r.width / 2, r.top + r.height / 2];
 
-function add(tag, attributes) {
+function add(tag, attributes, parent = svg) {
   const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
   for (const key in attributes) node.setAttribute(key, attributes[key]);
-  svg.appendChild(node);
+  parent.appendChild(node);
+  return node;
 }
 
 function arrow(a, b) {
@@ -19,16 +20,23 @@ function arrow(a, b) {
   const size = start.getBoundingClientRect().width;
   const [x1, y1] = centre(start.getBoundingClientRect());
   const [x2, y2] = centre(end.getBoundingClientRect());
-  const angle = Math.atan2(y2 - y1, x2 - x1);
-  // The point at a distance back from the tip and to the side of the line
-  const point = (back, side) => `${x2 - back * Math.cos(angle) - side * Math.sin(angle)},${y2 - back * Math.sin(angle) + side * Math.cos(angle)}`;
-  const head = size * 0.45, width = size * 0.08, wing = size * 0.25;
-  const x0 = x1 + size * 0.3 * Math.cos(angle), y0 = y1 + size * 0.3 * Math.sin(angle);
-  const sx = width * Math.sin(angle), sy = width * Math.cos(angle);
-  add("polygon", {
-    points: `${x0 - sx},${y0 + sy} ${point(head, width)} ${point(head, wing)} ${x2},${y2} ${point(head, -wing)} ${point(head, -width)} ${x0 + sx},${y0 - sy}`,
-    fill: "#f2a30fd0"
-  });
+  // A knight's arrow bends: two squares first, then one to the side
+  const files = Math.abs(a.charCodeAt(0) - b.charCodeAt(0)), ranks = Math.abs(a[1] - b[1]);
+  const knight = files * ranks === 2;
+  const sideways = Math.abs(x2 - x1) > Math.abs(y2 - y1);
+  const [cx, cy] = knight ? (sideways ? [x2, y1] : [x1, y2]) : [x1, y1];
+  const first = knight ? Math.atan2(cy - y1, cx - x1) : Math.atan2(y2 - y1, x2 - x1);
+  const last = Math.atan2(y2 - cy, x2 - cx);
+  const head = size * 0.45, wing = size * 0.25;
+  const x0 = x1 + size * 0.3 * Math.cos(first), y0 = y1 + size * 0.3 * Math.sin(first);
+  const bx = x2 - head * Math.cos(last), by = y2 - head * Math.sin(last); // where the head begins
+  const sx = wing * -Math.sin(last), sy = wing * Math.cos(last);
+  const group = add("g", { opacity: 0.82 });
+  add("path", {
+    d: `M ${x0} ${y0} ${knight ? `L ${cx} ${cy}` : ""} L ${bx} ${by}`,
+    fill: "none", stroke: "#f2a30f", "stroke-width": size * 0.16
+  }, group);
+  add("polygon", { points: `${bx + sx},${by + sy} ${x2},${y2} ${bx - sx},${by - sy}`, fill: "#f2a30f" }, group);
 }
 
 function draw() {
