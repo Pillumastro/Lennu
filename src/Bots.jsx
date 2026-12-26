@@ -24,6 +24,8 @@ export default function Bots({ onExit }) {
   const [saved] = useState(loadBot);
   const [elo, setElo] = useState(saved?.elo ?? 700);
   const [color, setColor] = useState(saved?.color ?? "w");
+  const [pref, setPref] = useState(saved?.pref ?? saved?.color ?? "w"); // what was picked, may be "random"
+  const rollColor = () => setColor(pref === "random" ? (Math.random() < 0.5 ? "w" : "b") : pref);
   const [started, setStarted] = useState(saved?.started ?? false);
   const [history, setHistory] = useState(saved?.history ?? []);
   const [selected, setSelected] = useState(null);
@@ -40,7 +42,7 @@ export default function Bots({ onExit }) {
   const myTurn = game.turn() === color;
   useMoveSound(game);
   useSlide(game);
-  useEffect(() => saveBot({ elo, color, started, history, resigned }), [elo, color, started, history, resigned]);
+  useEffect(() => saveBot({ elo, color, pref, started, history, resigned }), [elo, color, pref, started, history, resigned]);
   const [premove, setPremove] = useState(null);
 
   // Plays the premove once it is your turn, if it is legal by then
@@ -89,13 +91,14 @@ export default function Bots({ onExit }) {
             </select>
           </label>
           <label>Your colour
-            <select style={field} value={color} onChange={e => setColor(e.target.value)}>
+            <select style={field} value={pref} onChange={e => setPref(e.target.value)}>
               <option value="w">White</option>
               <option value="b">Black</option>
+              <option value="random">Random</option>
             </select>
           </label>
           <p style={{ color: "#aaa", fontSize: 14 }}>Levels are approximate. Bot games do not change your rating.</p>
-          <button style={button} onClick={() => { reset(); setStarted(true); }}>Start game</button>
+          <button style={button} onClick={() => { reset(); rollColor(); setStarted(true); }}>Start game</button>
           <button style={gray} onClick={onExit}>Back to menu</button>
         </div>
       </div>
@@ -194,7 +197,7 @@ export default function Bots({ onExit }) {
             </div>
           )}
           {failed && <button style={button} onClick={() => setFailed(false)}>Try again</button>}
-          <button style={button} onClick={reset}>New game</button>
+          <button style={button} onClick={() => { reset(); rollColor(); }}>New game</button>
           <button style={{ ...button, ...off(keep < 0 || resigned) }} disabled={keep < 0 || resigned} onClick={undo}>Undo</button>
           <button style={{ ...button, ...off(over) }} disabled={over} onClick={() => { setResigned(true); setPremove(null); setPromotion(null); setSelected(null); }}>Resign</button>
           <button style={gray} onClick={() => { reset(); setStarted(false); }}>Change level or colour</button>
