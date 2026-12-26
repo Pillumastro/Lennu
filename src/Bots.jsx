@@ -1,4 +1,5 @@
 import Logo from "./Logo";
+import ResignButton from "./ResignButton";
 import { useState, useEffect, useMemo } from "react";
 import { Chess } from "chess.js";
 import { useMoveSound } from "./sounds";
@@ -199,7 +200,7 @@ export default function Bots({ onExit }) {
           {failed && <button style={button} onClick={() => setFailed(false)}>Try again</button>}
           <button style={button} onClick={() => { reset(); rollColor(); }}>New game</button>
           <button style={{ ...button, ...off(keep < 0 || resigned) }} disabled={keep < 0 || resigned} onClick={undo}>Undo</button>
-          <button style={{ ...button, ...off(over) }} disabled={over} onClick={() => { setResigned(true); setPremove(null); setPromotion(null); setSelected(null); }}>Resign</button>
+          <ResignButton style={button} disabled={over} onResign={() => { setResigned(true); setPremove(null); setPromotion(null); setSelected(null); }} />
           <button style={gray} onClick={() => { reset(); setStarted(false); }}>Change level or colour</button>
           <button style={gray} onClick={onExit}>Back to menu</button>
         </section>

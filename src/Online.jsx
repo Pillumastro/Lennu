@@ -1,4 +1,5 @@
 import Logo from "./Logo";
+import ResignButton from "./ResignButton";
 import { useState, useEffect } from "react";
 import { Chess } from "chess.js";
 import { useMoveSound } from "./sounds";
@@ -171,6 +172,17 @@ export default function Online({ userId, onExit }) {
     return () => { active = false; clearInterval(id); };
   }, [searching, gameId]);
 
+  async function resign() {
+    setError("");
+    try {
+      setGame(await call({ action: "resign", gameId }));
+      setPremove(null);
+      setSelected(null);
+    } catch (e) {
+      setError(e.message);
+    }
+  }
+
   async function send(from, to) {
     setError("");
     try {
@@ -253,6 +265,7 @@ export default function Online({ userId, onExit }) {
         {!gameId && <div style={{ width: 320, maxWidth: "100%" }}><TimePicker onStart={createGame} busy={busy} /></div>}
         </div>
       )}
+      {playing && <div><ResignButton style={{ marginTop: 16, minWidth: 160 }} onResign={resign} /></div>}
       {viewing && <PlayerProfile player={viewing} onClose={() => setViewing(null)} />}
       <button style={{ ...btn, background: "#343a40", marginTop: 20 }} onClick={leave}>Back</button>
     </div>
