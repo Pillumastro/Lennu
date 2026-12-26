@@ -10,13 +10,7 @@ const ICONS = {
     <path d="M29 7c-5-3-9-2-13 1v19c4-3 8-4 13-1z" fill="#a8d478" />
   </>,
   bots: <>
-    <path d="M16 9V5" stroke="#b9c8d6" strokeWidth="2.5" />
-    <circle cx="16" cy="4.5" r="2.8" fill="#ffc93c" />
-    <rect x="2" y="15" width="5" height="9" rx="2" fill="#7f9bb3" /><rect x="25" y="15" width="5" height="9" rx="2" fill="#7f9bb3" />
-    <rect x="5" y="9" width="22" height="20" rx="7" fill="#dfe7ee" />
-    <rect x="8.5" y="13.5" width="15" height="8" rx="4" fill="#22303c" />
-    <circle cx="12.5" cy="17.5" r="2" fill="#4fe0d0" /><circle cx="19.5" cy="17.5" r="2" fill="#4fe0d0" />
-    <rect x="12" y="24" width="8" height="2.2" rx="1.1" fill="#7f9bb3" />
+    <path d="M11 37H33V33H31C31 28 34 25 34 19C34 12 29 8 23 8L21 4L18 9C14 11 12 16 8 21L11 26L16 23L21 22C20 27 13 29 14 33H11Z" transform="translate(-2 -2) scale(0.82)" fill="none" stroke="#fff" strokeWidth="3" strokeLinejoin="round" />
   </>,
   board: <>
     <circle cx="16" cy="9" r="6" fill="#f3dfb4" />

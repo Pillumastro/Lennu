@@ -25,9 +25,40 @@ const field = { display: "block", width: "100%", padding: 13, margin: "8px 0 14p
 const off = disabled => (disabled ? { opacity: 0.45, cursor: "default" } : null);
 const size = "max(34px, min(calc((100vw - 64px) / 8), calc((100vh - 270px) / 8), 90px))";
 
+const colours = [["w", "White", "#eee", "♔", "#111"], ["b", "Black", "#111", "♚", "#fff"], ["random", "Random", "linear-gradient(135deg, #eee 50%, #111 50%)", "?", "#81b64c"]];
+
+function ColourPicker({ value, onChange }) {
+  return (
+    <div style={{ display: "flex", gap: 10, justifyContent: "center", margin: "8px 0 14px" }}>
+      {colours.map(([id, label, background, mark, color]) => (
+        <button key={id} title={label} aria-label={label} aria-pressed={value === id} onClick={() => onChange(id)}
+          style={{ width: 52, height: 52, borderRadius: 8, background, color, fontSize: 28, fontWeight: "bold", cursor: "pointer", border: "1px solid #555", outline: value === id ? "3px solid #81b64c" : "none", outlineOffset: 2 }}>
+          {mark + "\uFE0E"}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+// Scrolls to the newest move by itself
+function MoveList({ moves }) {
+  return (
+    <div ref={el => { if (el) el.scrollTop = el.scrollHeight; }}
+      style={{ height: 130, overflowY: "auto", background: "#111315", borderRadius: 7, padding: "6px 10px", textAlign: "left", fontSize: 15 }}>
+      {!moves.length && <span style={{ color: "#777" }}>No moves yet</span>}
+      {moves.map((move, i) => i % 2 ? null : (
+        <div key={i} style={{ display: "grid", gridTemplateColumns: "36px 1fr 1fr", padding: "2px 0" }}>
+          <span style={{ color: "#777" }}>{i / 2 + 1}.</span><span>{move}</span><span>{moves[i + 1]}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export default function Bots({ onExit, profile }) {
   const [saved] = useState(loadBot);
   const [elo, setElo] = useState(saved?.elo ?? 700);
+  const [nextElo, setNextElo] = useState(elo); // used from the next game on
   const [color, setColor] = useState(saved?.color ?? "w");
   const [pref, setPref] = useState(saved?.pref ?? saved?.color ?? "w"); // what was picked, may be "random"
   const rollColor = () => setColor(pref === "random" ? (Math.random() < 0.5 ? "w" : "b") : pref);
@@ -107,17 +138,12 @@ export default function Bots({ onExit, profile }) {
           <Logo onHome={onExit} />
           <h2>Play Stockfish</h2>
           <label>Difficulty
-            <select style={field} value={elo} onChange={e => setElo(Number(e.target.value))}>
+            <select style={field} value={elo} onChange={e => { setElo(Number(e.target.value)); setNextElo(Number(e.target.value)); }}>
               {LEVELS.map(l => <option key={l} value={l}>{l} ELO</option>)}
             </select>
           </label>
-          <label>Your colour
-            <select style={field} value={pref} onChange={e => setPref(e.target.value)}>
-              <option value="w">White</option>
-              <option value="b">Black</option>
-              <option value="random">Random</option>
-            </select>
-          </label>
+          <p style={{ marginBottom: 0 }}>Your colour</p>
+          <ColourPicker value={pref} onChange={setPref} />
           <p style={{ color: "#aaa", fontSize: 14 }}>Levels are approximate. Bot games do not change your rating.</p>
           <button style={button} onClick={() => { reset(); rollColor(); setStarted(true); }}>Start game</button>
           <button style={gray} onClick={onExit}>Back to menu</button>
@@ -211,6 +237,7 @@ export default function Bots({ onExit, profile }) {
           <p style={{ color: "#81b64c", fontSize: 24 }}>{elo} ELO</p>
           <p style={{ color: "#aaa" }}>{status}</p>
           <OpeningName moves={game.history()} />
+          <MoveList moves={game.history()} />
           {promotion && (
             <div style={{ display: "flex", gap: 6 }}>
               {["q", "r", "b", "n"].map(p => (
@@ -222,10 +249,18 @@ export default function Bots({ onExit, profile }) {
           )}
           {over && history.length > 0 && <button style={button} onClick={() => setReviewing(true)}>Review game</button>}
           {failed && <button style={button} onClick={() => setFailed(false)}>Try again</button>}
-          <button style={button} onClick={() => { reset(); rollColor(); }}>New game</button>
+          <button style={button} onClick={() => { reset(); setElo(nextElo); rollColor(); }}>New game</button>
           <button style={{ ...button, ...off(keep < 0 || resigned) }} disabled={keep < 0 || resigned} onClick={undo}>Undo</button>
           <ResignButton style={button} disabled={over} onResign={() => { setResigned(true); setPremove(null); setPromotion(null); setSelected(null); }} />
-          <button style={gray} onClick={() => { reset(); setStarted(false); }}>Change level or colour</button>
+          <div style={{ borderTop: "1px solid #333a3f", marginTop: 16, paddingTop: 4 }}>
+            <p style={{ color: "#aaa", fontSize: 14 }}>Next game</p>
+            <label>Level
+              <select style={field} value={nextElo} onChange={e => setNextElo(Number(e.target.value))}>
+                {LEVELS.map(l => <option key={l} value={l}>{l} ELO</option>)}
+              </select>
+            </label>
+            <ColourPicker value={pref} onChange={setPref} />
+          </div>
           <button style={gray} onClick={onExit}>Back to menu</button>
         </section>
       </main>

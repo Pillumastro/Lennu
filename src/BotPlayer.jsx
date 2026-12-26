@@ -1,19 +1,13 @@
 import Avatar from "./Avatar";
 import Flag from "./Flag";
 
-// A flat cartoon robot, drawn here so there is no image file to load
-function Robot() {
+// The bot is a knight drawn in the same white outline style as the 1Chess rook
+function Knight() {
   return (
-    <svg width="44" height="44" viewBox="0 0 44 44" role="img" aria-label="Robot" style={{ borderRadius: "50%", flexShrink: 0 }}>
-      <rect width="44" height="44" fill="#3d6f9e" />
-      <path d="M22 13V7" stroke="#dfe7ee" strokeWidth="2.5" />
-      <circle cx="22" cy="6.5" r="3" fill="#ffcc4d" />
-      <rect x="5" y="20" width="5" height="10" rx="2" fill="#9fb3c4" />
-      <rect x="34" y="20" width="5" height="10" rx="2" fill="#9fb3c4" />
-      <rect x="9" y="13" width="26" height="25" rx="7" fill="#dfe7ee" />
-      <circle cx="17" cy="23" r="3.6" fill="#22303c" />
-      <circle cx="27" cy="23" r="3.6" fill="#22303c" />
-      <rect x="15" y="30" width="14" height="3.5" rx="1.75" fill="#22303c" />
+    <svg width="44" height="44" viewBox="0 0 44 44" role="img" aria-label="Knight" style={{ flexShrink: 0 }}>
+      <rect width="44" height="44" rx="8" fill="#131416" />
+      <path d="M11 37H33V33H31C31 28 34 25 34 19C34 12 29 8 23 8L21 4L18 9C14 11 12 16 8 21L11 26L16 23L21 22C20 27 13 29 14 33H11Z" transform="translate(2.2 1.6) scale(0.92)" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinejoin="round" />
+      <circle cx="22" cy="15" r="1.8" fill="#fff" />
     </svg>
   );
 }
@@ -21,7 +15,7 @@ function Robot() {
 export default function BotPlayer({ bot, profile, elo }) {
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 10, margin: "10px 0", textAlign: "left" }}>
-      {bot ? <Robot /> : <Avatar profile={profile} size={44} />}
+      {bot ? <Knight /> : <Avatar profile={profile} size={44} />}
       <div>
         <div style={{ fontWeight: "bold" }}>
           {bot ? "Stockfish" : profile?.username ?? "You"} {!bot && <Flag code={profile?.country} />}
