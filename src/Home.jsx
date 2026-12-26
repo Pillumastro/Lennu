@@ -2,6 +2,7 @@ import Avatar from "./Avatar";
 import Flag from "./Flag";
 import Logo from "./Logo";
 import Review from "./Review";
+import HistoryBoard from "./HistoryBoard";
 import { loadBotGames } from "./saves";
 import PlayerProfile from "./PlayerProfile";
 import { useState, useEffect } from "react";
@@ -195,8 +196,8 @@ export function Records({ userId, view, onBack }) {
   useEffect(() => {
     let active = true;
     supabase.from("games")
-      .select("id, white, result, pgn, created_at, w:profiles!games_white_fkey(*), b:profiles!games_black_fkey(*)")
-      .eq("status", "finished")
+      .select("id, white, status, result, pgn, created_at, w:profiles!games_white_fkey(*), b:profiles!games_black_fkey(*)")
+      .in("status", ["finished", "active"])
       .or(`white.eq.${userId},black.eq.${userId}`)
       .order("created_at", { ascending: false })
       .then(({ data, error }) => {
@@ -210,16 +211,17 @@ export function Records({ userId, view, onBack }) {
   // Result text comes from the chess Edge Function
   const rows = (games ?? []).map(g => {
     const mine = g.white === userId ? "White" : "Black";
-    const outcome = g.result === "Draw" ? "Draw" : g.result?.startsWith(mine) ? "Win" : "Loss";
+    const outcome = g.status !== "finished" ? "Unfinished" : g.result === "Draw" ? "Draw" : g.result?.startsWith(mine) ? "Win" : "Loss";
     const opponent = mine === "White" ? g.b : g.w;
     return { id: g.id, pgn: g.pgn, outcome, opponent, mine, date: new Date(g.created_at).toLocaleDateString() };
   });
-  const count = o => rows.filter(r => r.outcome === o).length;
+  const finished = rows.filter(r => r.outcome !== "Unfinished");
+  const count = o => finished.filter(r => r.outcome === o).length;
 
   // History also lists bot games; Stats stays online-only
   const bots = loadBotGames(userId).map(g => ({
     id: "bot-" + g.id, pgn: g.pgn, bot: g.elo, mine: g.color === "w" ? "White" : "Black", time: g.date,
-    outcome: g.result === "1/2-1/2" ? "Draw" : (g.result === "1-0") === (g.color === "w") ? "Win" : "Loss",
+    outcome: g.result === "*" ? "Unfinished" : g.result === "1/2-1/2" ? "Draw" : (g.result === "1-0") === (g.color === "w") ? "Win" : "Loss",
     date: new Date(g.date).toLocaleDateString()
   }));
   const times = new Map((games ?? []).map(g => [g.id, Date.parse(g.created_at)]));
@@ -235,14 +237,14 @@ export function Records({ userId, view, onBack }) {
         <h2>{view === "stats" ? "Stats" : "Game history"}</h2>
         {error && <p style={{ color: "#f0c674" }}>Could not load games: {error}</p>}
         {!games && !error && <p>Loading...</p>}
-        {games && !(view === "history" ? all : rows).length && <p>No finished games yet. Play a game to get started.</p>}
-        {view === "stats" && rows.length > 0 && (
+        {games && !(view === "history" ? all : finished).length && <p>No finished games yet. Play a game to get started.</p>}
+        {view === "stats" && finished.length > 0 && (
           <>
-            <p>Games played: {rows.length}</p>
+            <p>Games played: {finished.length}</p>
             <p>Wins: {count("Win")}</p>
             <p>Losses: {count("Loss")}</p>
             <p>Draws: {count("Draw")}</p>
-            <p>Win rate: {Math.round(100 * count("Win") / rows.length)}%</p>
+            <p>Win rate: {Math.round(100 * count("Win") / finished.length)}%</p>
           </>
         )}
         {view === "history" && all.map(r => (
@@ -257,7 +259,8 @@ export function Records({ userId, view, onBack }) {
               </button>
             ) : r.bot ? `Stockfish, ${r.bot} ELO` : "Unknown"}
             <div style={{ color: "#aaa", fontSize: 14, marginTop: 4 }}>You played {r.mine}, started {r.date}</div>
-            {r.pgn && <button style={{ ...link, marginTop: 8 }} onClick={() => setReview(r)}>Review game</button>}
+            <HistoryBoard pgn={r.pgn} flip={r.mine === "Black"} />
+            {r.pgn && r.outcome !== "Unfinished" && <button style={{ ...link, marginTop: 8 }} onClick={() => setReview(r)}>Review game</button>}
           </div>
         ))}
         {player && <PlayerProfile player={player} onClose={() => setPlayer(null)} />}

@@ -47,10 +47,10 @@ export default function Bots({ onExit, profile }) {
   const myTurn = game.turn() === color;
   const [gameId, setGameId] = useState(() => saved?.gameId ?? String(Date.now()));
 
-  // Adds a finished game to History; the same game is only listed once
+  // Keeps History up to date after every move; the same game is only listed once
   useEffect(() => {
-    if (!started || !over || !history.length) return;
-    const result = game.isCheckmate() ? (game.turn() === "b" ? "1-0" : "0-1") : resigned ? (color === "w" ? "0-1" : "1-0") : "1/2-1/2";
+    if (!started || !history.length) return;
+    const result = !over ? "*" : game.isCheckmate() ? (game.turn() === "b" ? "1-0" : "0-1") : resigned ? (color === "w" ? "0-1" : "1-0") : "1/2-1/2";
     const copy = new Chess();
     copy.loadPgn(game.pgn());
     copy.setHeader("Result", result);
@@ -58,7 +58,7 @@ export default function Bots({ onExit, profile }) {
       const userId = data.session?.user.id;
       if (userId) recordBotGame({ id: gameId, userId, elo, color, result, pgn: copy.pgn(), date: Date.now() });
     });
-  }, [started, over, gameId]);
+  }, [started, over, gameId, history]);
   useMoveSound(game);
   useSlide(game);
   useEffect(() => saveBot({ elo, color, pref, started, history, resigned, gameId }), [elo, color, pref, started, history, resigned, gameId]);
