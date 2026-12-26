@@ -1,0 +1,128 @@
+import { useState, useEffect } from "react";
+import { Chess } from "chess.js";
+import { supabase } from "./supabase";
+
+const pieces = {
+  w: { k: "♔", q: "♕", r: "♖", b: "♗", n: "♘", p: "♙" },
+  b: { k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" }
+};
+const btn = { background: "#81b64c", color: "white", border: "none", padding: 12, borderRadius: 7, cursor: "pointer", fontSize: 16, margin: 5 };
+
+async function call(body) {
+  const { data, error } = await supabase.functions.invoke("chess", { body });
+  if (!error) return data.game;
+  const info = await error.context?.json?.().catch(() => null);
+  throw new Error(info?.error || error.message);
+}
+
+export default function Online({ userId, onExit }) {
+  const [gameId, setGameId] = useState(() => new URLSearchParams(window.location.search).get("game"));
+  const [game, setGame] = useState(null);
+  const [selected, setSelected] = useState(null);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (!gameId) return;
+    let active = true;
+    let channel;
+    // Only accept rows that are at least as new as the one on screen
+    const show = row => active && setGame(old =>
+      old && (row.pgn.length < old.pgn.length || (old.black && !row.black)) ? old : row);
+
+    call({ action: "join", gameId }).then(row => {
+      if (!active) return;
+      show(row);
+      channel = supabase.channel("game-" + gameId)
+        .on("postgres_changes",
+          { event: "UPDATE", schema: "public", table: "games", filter: "id=eq." + gameId },
+          payload => show(payload.new))
+        .subscribe(async status => {
+          if (status !== "SUBSCRIBED") return;
+          const { data } = await supabase.from("games").select("*").eq("id", gameId).single();
+          if (data) show(data);
+        });
+    }).catch(e => active && setError(e.message));
+
+    return () => {
+      active = false;
+      if (channel) supabase.removeChannel(channel);
+    };
+  }, [gameId]);
+
+  async function createGame() {
+    try {
+      const row = await call({ action: "create" });
+      window.history.replaceState(null, "", "?game=" + row.id);
+      setGameId(row.id);
+    } catch (e) {
+      setError(e.message);
+    }
+  }
+
+  function leave() {
+    window.history.replaceState(null, "", window.location.pathname);
+    onExit();
+  }
+
+  const chess = new Chess();
+  if (game?.pgn) chess.loadPgn(game.pgn);
+  const color = game?.white === userId ? "w" : "b";
+  const myTurn = game?.status === "active" && chess.turn() === color;
+  const targets = selected ? chess.moves({ square: selected, verbose: true }).map(m => m.to) : [];
+
+  async function click(square) {
+    if (!myTurn) return;
+    if (targets.includes(square)) {
+      const from = selected;
+      setSelected(null);
+      setError("");
+      try {
+        const row = await call({ action: "move", gameId, from, to: square });
+        setGame(row);
+      } catch (e) {
+        setError(e.message);
+      }
+    } else {
+      setSelected(chess.get(square)?.color === color ? square : null);
+    }
+  }
+
+  let cells = chess.board().flatMap((row, r) =>
+    row.map((piece, c) => ({ piece, square: "abcdefgh"[c] + (8 - r), light: (r + c) % 2 === 0 })));
+  if (color === "b") cells = cells.reverse();
+
+  return (
+    <div style={{ minHeight: "100vh", background: "#111315", color: "white", fontFamily: "Arial, sans-serif", padding: 20, textAlign: "center" }}>
+      <h1 style={{ color: "#81b64c" }}>1CHESS online</h1>
+      {error && <p style={{ color: "#f0c674" }}>{error}</p>}
+      {!gameId && <button style={btn} onClick={createGame}>Create game</button>}
+      {game && (
+        <>
+          <p>
+            {game.status === "waiting" ? "Waiting for your friend..."
+              : game.result || (myTurn ? "Your turn" : "Friend's turn")}
+            {" "}(you are {color === "w" ? "White" : "Black"})
+          </p>
+          {game.status === "waiting" && (
+            <button style={btn} onClick={() => navigator.clipboard.writeText(window.location.href)}>Copy invite link</button>
+          )}
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(8, min(11vw, 68px))", justifyContent: "center" }}>
+            {cells.map(({ piece, square, light }) => (
+              <div key={square} onClick={() => click(square)} style={{
+                height: "min(11vw, 68px)", display: "flex", justifyContent: "center", alignItems: "center",
+                fontSize: "min(8vw, 52px)", cursor: "pointer",
+                background: selected === square ? "#baca44" : light ? "#eeeed2" : "#769656",
+                boxShadow: targets.includes(square) ? "inset 0 0 0 5px #0005" : "none",
+                color: piece?.color === "w" ? "#fff" : "#111",
+                textShadow: piece?.color === "w" ? "1px 2px 3px #333" : "none"
+              }}>
+                {piece && pieces[piece.color][piece.type] + "\uFE0E"}
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+      <button style={{ ...btn, background: "#343a40", marginTop: 20 }} onClick={leave}>Back</button>
+    </div>
+  );
+}

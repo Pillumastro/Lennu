@@ -1,0 +1,511 @@
+import { useState, useEffect } from "react";
+import { Chess } from "chess.js";
+import { supabase } from "./supabase";
+import Online from "./Online";
+
+const pieces = {
+  w: { k: "♔", q: "♕", r: "♖", b: "♗", n: "♘", p: "♙" },
+  b: { k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" }
+};
+
+const inputStyle = {
+  display: "block",
+  width: "100%",
+  boxSizing: "border-box",
+  padding: 13,
+  marginTop: 8,
+  marginBottom: 18,
+  borderRadius: 7,
+  border: "1px solid #444",
+  background: "#111315",
+  color: "white",
+  fontSize: 16
+};
+
+const buttonStyle = {
+  background: "#81b64c",
+  color: "white",
+  border: "none",
+  padding: 13,
+  borderRadius: 7,
+  cursor: "pointer",
+  width: "100%",
+  fontSize: 16
+};
+
+function App() {
+  const [session, setSession] = useState(null);
+  const [profile, setProfile] = useState(null);
+  const [guest, setGuest] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [register, setRegister] = useState(false);
+
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [username, setUsername] = useState("");
+  const [skill, setSkill] = useState("beginner");
+  const [message, setMessage] = useState("");
+
+  const [game, setGame] = useState(new Chess());
+  const [selected, setSelected] = useState(null);
+  const [moves, setMoves] = useState([]);
+
+  const userId = session?.user?.id;
+  const [online, setOnline] = useState(() =>
+    new URLSearchParams(window.location.search).has("game"));
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadSession() {
+      const { data } = await supabase.auth.getSession();
+
+      if (!active) return;
+
+      setSession(data.session);
+      setLoading(false);
+    }
+
+    loadSession();
+
+    const { data: listener } = supabase.auth.onAuthStateChange(
+      (_event, session) => {
+        setSession(session);
+      }
+    );
+
+    return () => {
+      active = false;
+      listener.subscription.unsubscribe();
+    };
+  }, []);
+
+  // Loads the profile whenever the signed-in user changes
+  useEffect(() => {
+    setProfile(null);
+    if (!userId) return;
+    let active = true;
+
+    supabase
+      .from("profiles")
+      .select("*")
+      .eq("id", userId)
+      .single()
+      .then(({ data, error }) => {
+        if (!active) return;
+        if (error) console.error("Profile loading error:", error.message);
+        setProfile(data ?? null);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [userId]);
+
+  async function handleAuth(e) {
+    e.preventDefault();
+    setMessage("");
+
+    if (register) {
+      const cleanUsername = username.trim();
+
+      if (!/^[A-Za-z0-9_]{3,16}$/.test(cleanUsername)) {
+        setMessage("Username must be 3–16 characters using letters, numbers or underscores.");
+        return;
+      }
+
+      setLoading(true);
+
+      const result = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          data: {
+            username: cleanUsername,
+            skill_level: skill
+          }
+        }
+      });
+
+      setLoading(false);
+
+      if (result.error) {
+        setMessage(result.error.message);
+      } else if (!result.data.session) {
+        setMessage("Account created! Check your email to confirm your account.");
+      } else {
+        setMessage("Account created successfully!");
+      }
+    } else {
+      setLoading(true);
+
+      const result = await supabase.auth.signInWithPassword({
+        email,
+        password
+      });
+
+      setLoading(false);
+
+      if (result.error) {
+        setMessage(result.error.message);
+      }
+    }
+  }
+
+  async function logout() {
+    if (session) {
+      await supabase.auth.signOut();
+    }
+
+    setSession(null);
+    setGuest(false);
+    resetGame();
+  }
+
+  function clickSquare(square) {
+    if (selected) {
+      // Copy with full move history so threefold repetition is detected
+      const nextGame = new Chess();
+      nextGame.loadPgn(game.pgn());
+
+      try {
+        nextGame.move({
+          from: selected,
+          to: square,
+          promotion: "q"
+        });
+
+        setGame(nextGame);
+        setSelected(null);
+        setMoves([]);
+        return;
+      } catch {}
+    }
+
+    const piece = game.get(square);
+
+    if (piece && piece.color === game.turn()) {
+      setSelected(square);
+      setMoves(
+        game.moves({ square, verbose: true }).map(m => m.to)
+      );
+    } else {
+      setSelected(null);
+      setMoves([]);
+    }
+  }
+
+  function resetGame() {
+    setGame(new Chess());
+    setSelected(null);
+    setMoves([]);
+  }
+
+  if (loading) {
+    return (
+      <div style={{
+        background: "#111315",
+        color: "white",
+        minHeight: "100vh",
+        padding: 40
+      }}>
+        Loading 1Chess...
+      </div>
+    );
+  }
+
+  if (!session && !guest) {
+    return (
+      <div style={{
+        minHeight: "100vh",
+        background: "#111315",
+        color: "white",
+        display: "flex",
+        justifyContent: "center",
+        alignItems: "center",
+        fontFamily: "Arial, sans-serif",
+        padding: 20
+      }}>
+        <form onSubmit={handleAuth} style={{
+          background: "#1c2023",
+          padding: 35,
+          borderRadius: 14,
+          width: "100%",
+          maxWidth: 380
+        }}>
+          <h1 style={{
+            color: "#81b64c",
+            textAlign: "center"
+          }}>
+            1CHESS
+          </h1>
+
+          <h2 style={{ textAlign: "center" }}>
+            {register ? "Create your account" : "Welcome back"}
+          </h2>
+
+          <p style={{
+            color: "#aaa",
+            textAlign: "center"
+          }}>
+            Chess. Your way.
+          </p>
+
+          {register && (
+            <>
+              <label>Username</label>
+              <input
+                value={username}
+                onChange={e => setUsername(e.target.value)}
+                placeholder="Choose a username"
+                maxLength={16}
+                required
+                style={inputStyle}
+              />
+
+              <label>Choose your skill level</label>
+              <select
+                value={skill}
+                onChange={e => setSkill(e.target.value)}
+                style={inputStyle}
+              >
+                <option value="beginner">Beginner — 400 ELO</option>
+                <option value="intermediate">Intermediate — 1000 ELO</option>
+                <option value="advanced">Advanced — 1600 ELO</option>
+              </select>
+            </>
+          )}
+
+          <label>Email</label>
+          <input
+            type="email"
+            required
+            value={email}
+            onChange={e => setEmail(e.target.value)}
+            placeholder="Your email"
+            style={inputStyle}
+          />
+
+          <label>Password</label>
+          <input
+            type="password"
+            required
+            minLength={6}
+            value={password}
+            onChange={e => setPassword(e.target.value)}
+            placeholder="At least 6 characters"
+            style={inputStyle}
+          />
+
+          <button type="submit" style={buttonStyle}>
+            {register ? "Sign up" : "Log in"}
+          </button>
+
+          {message && (
+            <p style={{ color: "#f0c674" }}>
+              {message}
+            </p>
+          )}
+
+          <p style={{
+            textAlign: "center",
+            color: "#aaa"
+          }}>
+            {register
+              ? "Already have an account?"
+              : "New to 1Chess?"}
+
+            <button
+              type="button"
+              onClick={() => {
+                setRegister(!register);
+                setMessage("");
+              }}
+              style={{
+                background: "none",
+                border: "none",
+                color: "#81b64c",
+                cursor: "pointer",
+                marginLeft: 6
+              }}
+            >
+              {register ? "Log in" : "Sign up"}
+            </button>
+          </p>
+
+          <button
+            type="button"
+            onClick={() => setGuest(true)}
+            style={{
+              ...buttonStyle,
+              background: "#343a40",
+              marginTop: 12
+            }}
+          >
+            Continue as guest
+          </button>
+        </form>
+      </div>
+    );
+  }
+
+  if (session && online) {
+    return <Online userId={userId} onExit={() => setOnline(false)} />;
+  }
+
+  const board = game.board();
+
+  return (
+    <div style={{
+      minHeight: "100vh",
+      background: "#111315",
+      color: "white",
+      fontFamily: "Arial, sans-serif",
+      padding: 25
+    }}>
+      <nav style={{
+        display: "flex",
+        justifyContent: "space-between",
+        alignItems: "center",
+        maxWidth: 1100,
+        margin: "auto",
+        borderBottom: "1px solid #292d30",
+        paddingBottom: 18
+      }}>
+        <h1 style={{ color: "#81b64c" }}>1CHESS</h1>
+
+        <button
+          onClick={logout}
+          style={{
+            ...buttonStyle,
+            width: "auto"
+          }}
+        >
+          {session ? "Log out" : "Exit guest"}
+        </button>
+      </nav>
+
+      <main style={{
+        display: "flex",
+        justifyContent: "center",
+        alignItems: "center",
+        gap: 50,
+        flexWrap: "wrap",
+        marginTop: 45
+      }}>
+        <div>
+          <div style={{
+            marginBottom: 12,
+            color: "#aaa"
+          }}>
+            Black
+          </div>
+
+          <div style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(8, min(10vw, 68px))",
+            border: "5px solid #262a2d"
+          }}>
+            {board.flatMap((row, r) =>
+              row.map((piece, c) => {
+                const square = "abcdefgh"[c] + (8 - r);
+                const light = (r + c) % 2 === 0;
+                const isSelected = selected === square;
+                const isMove = moves.includes(square);
+
+                return (
+                  <div
+                    key={square}
+                    onClick={() => clickSquare(square)}
+                    style={{
+                      background: isSelected
+                        ? "#baca44"
+                        : light ? "#eeeed2" : "#769656",
+                      width: "min(10vw, 68px)",
+                      height: "min(10vw, 68px)",
+                      display: "flex",
+                      justifyContent: "center",
+                      alignItems: "center",
+                      fontSize: "min(8vw, 52px)",
+                      cursor: "pointer",
+                      position: "relative",
+                      color: piece?.color === "w" ? "#fff" : "#111",
+                      textShadow: piece?.color === "w"
+                        ? "1px 2px 3px #333"
+                        : "none"
+                    }}
+                  >
+                    {/* \uFE0E stops phones showing pieces as emoji */}
+                    {piece && pieces[piece.color][piece.type] + "\uFE0E"}
+
+                    {isMove && (
+                      <div style={{
+                        position: "absolute",
+                        width: piece ? "85%" : "25%",
+                        height: piece ? "85%" : "25%",
+                        borderRadius: "50%",
+                        background: piece ? "transparent" : "#0004",
+                        border: piece ? "5px solid #0004" : "none",
+                        pointerEvents: "none"
+                      }} />
+                    )}
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          <div style={{
+            marginTop: 12,
+            color: "#aaa"
+          }}>
+            White
+          </div>
+        </div>
+
+        <section style={{
+          background: "#1c2023",
+          padding: 28,
+          borderRadius: 12,
+          width: 230
+        }}>
+          <h2>1Chess</h2>
+
+          {profile && (
+            <div style={{ marginBottom: 20 }}>
+              <h3>{profile.username}</h3>
+              <p style={{ color: "#81b64c", fontSize: 24 }}>
+                {profile.elo} ELO
+              </p>
+              <p style={{ color: "#aaa", textTransform: "capitalize" }}>
+                {profile.skill_level}
+              </p>
+            </div>
+          )}
+
+          <p style={{ color: "#aaa" }}>
+            {game.isCheckmate()
+              ? "Checkmate!"
+              : game.isDraw()
+              ? "Draw!"
+              : game.isCheck()
+              ? "Check!"
+              : `${game.turn() === "w" ? "White" : "Black"} to move`}
+          </p>
+
+          <button onClick={resetGame} style={buttonStyle}>
+            New game
+          </button>
+
+          {session && (
+            <button onClick={() => setOnline(true)} style={{ ...buttonStyle, marginTop: 10 }}>
+              Play a friend
+            </button>
+          )}
+        </section>
+      </main>
+    </div>
+  );
+}
+
+export default App;
