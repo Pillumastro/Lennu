@@ -32,6 +32,8 @@ export default function Bots({ onExit }) {
     history.forEach(h => g.move(toMove(h)));
     return g;
   }, [history]);
+  const over = resigned || game.isGameOver();
+  const myTurn = game.turn() === color;
   useMoveSound(game);
   const [premove, setPremove] = useState(null);
 
@@ -47,8 +49,6 @@ export default function Bots({ onExit }) {
     return () => clearTimeout(timer);
   }, [premove, myTurn, over, game, history]);
 
-  const over = resigned || game.isGameOver();
-  const myTurn = game.turn() === color;
 
   // Asks Stockfish for a move; cleanup cancels it after undo, resign or leaving
   useEffect(() => {
