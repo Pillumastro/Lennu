@@ -1,4 +1,5 @@
 import Logo from "./Logo";
+import Review from "./Review";
 import ResignButton from "./ResignButton";
 import { useState, useEffect } from "react";
 import { Chess } from "chess.js";
@@ -183,6 +184,8 @@ export default function Online({ userId, onExit }) {
     }
   }
 
+  const [reviewing, setReviewing] = useState(false);
+
   async function send(from, to) {
     setError("");
     try {
@@ -226,6 +229,8 @@ export default function Online({ userId, onExit }) {
   const mine = { player: players[userId], side: game ? (color === "w" ? "White" : "Black") : "" };
   const theirs = { player: players[color === "w" ? black : white], side: game ? (color === "w" ? "Black" : "White") : "" };
 
+  if (reviewing) return <Review pgn={game.pgn} color={color} onClose={() => setReviewing(false)} />;
+
   return (
     <div style={{ minHeight: "100vh", background: "#111315", color: "white", fontFamily: "Arial, sans-serif", padding: 20, textAlign: "center" }}>
       <div style={{ display: "flex", marginBottom: 12 }}><Logo onHome={leave} /></div>
@@ -266,6 +271,7 @@ export default function Online({ userId, onExit }) {
         </div>
       )}
       {playing && <div><ResignButton style={{ marginTop: 16, minWidth: 160 }} onResign={resign} /></div>}
+      {game?.status === "finished" && game.pgn && <div><button style={btn} onClick={() => setReviewing(true)}>Review game</button></div>}
       {viewing && <PlayerProfile player={viewing} onClose={() => setViewing(null)} />}
       <button style={{ ...btn, background: "#343a40", marginTop: 20 }} onClick={leave}>Back</button>
     </div>

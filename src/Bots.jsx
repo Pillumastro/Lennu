@@ -1,4 +1,5 @@
 import Logo from "./Logo";
+import Review from "./Review";
 import ResignButton from "./ResignButton";
 import { useState, useEffect, useMemo } from "react";
 import { Chess } from "chess.js";
@@ -33,6 +34,7 @@ export default function Bots({ onExit }) {
   const [promotion, setPromotion] = useState(null);
   const [resigned, setResigned] = useState(saved?.resigned ?? false);
   const [failed, setFailed] = useState(false);
+  const [reviewing, setReviewing] = useState(false);
 
   const game = useMemo(() => {
     const g = new Chess();
@@ -105,6 +107,8 @@ export default function Bots({ onExit }) {
       </div>
     );
   }
+
+  if (reviewing) return <Review pgn={game.pgn()} color={color} onClose={() => setReviewing(false)} />;
 
   const targets = selected ? game.moves({ square: selected, verbose: true }) : [];
 
@@ -197,6 +201,7 @@ export default function Bots({ onExit }) {
               ))}
             </div>
           )}
+          {over && history.length > 0 && <button style={button} onClick={() => setReviewing(true)}>Review game</button>}
           {failed && <button style={button} onClick={() => setFailed(false)}>Try again</button>}
           <button style={button} onClick={() => { reset(); rollColor(); }}>New game</button>
           <button style={{ ...button, ...off(keep < 0 || resigned) }} disabled={keep < 0 || resigned} onClick={undo}>Undo</button>

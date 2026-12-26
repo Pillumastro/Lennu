@@ -1,6 +1,7 @@
 import Avatar from "./Avatar";
 import Flag from "./Flag";
 import Logo from "./Logo";
+import Review from "./Review";
 import PlayerProfile from "./PlayerProfile";
 import { useState, useEffect } from "react";
 import { supabase } from "./supabase";
@@ -188,11 +189,12 @@ export function Records({ userId, view, onBack }) {
   const [games, setGames] = useState(null);
   const [error, setError] = useState("");
   const [player, setPlayer] = useState(null);
+  const [review, setReview] = useState(null);
 
   useEffect(() => {
     let active = true;
     supabase.from("games")
-      .select("id, white, result, created_at, w:profiles!games_white_fkey(*), b:profiles!games_black_fkey(*)")
+      .select("id, white, result, pgn, created_at, w:profiles!games_white_fkey(*), b:profiles!games_black_fkey(*)")
       .eq("status", "finished")
       .or(`white.eq.${userId},black.eq.${userId}`)
       .order("created_at", { ascending: false })
@@ -209,9 +211,11 @@ export function Records({ userId, view, onBack }) {
     const mine = g.white === userId ? "White" : "Black";
     const outcome = g.result === "Draw" ? "Draw" : g.result?.startsWith(mine) ? "Win" : "Loss";
     const opponent = mine === "White" ? g.b : g.w;
-    return { id: g.id, outcome, opponent, mine, date: new Date(g.created_at).toLocaleDateString() };
+    return { id: g.id, pgn: g.pgn, outcome, opponent, mine, date: new Date(g.created_at).toLocaleDateString() };
   });
   const count = o => rows.filter(r => r.outcome === o).length;
+
+  if (review) return <Review pgn={review.pgn} color={review.mine === "White" ? "w" : "b"} onClose={() => setReview(null)} />;
 
   return (
     <div style={page}>
@@ -243,6 +247,7 @@ export function Records({ userId, view, onBack }) {
               </button>
             ) : "Unknown"}
             <div style={{ color: "#aaa", fontSize: 14, marginTop: 4 }}>You played {r.mine}, started {r.date}</div>
+            {r.pgn && <button style={{ ...link, marginTop: 8 }} onClick={() => setReview(r)}>Review game</button>}
           </div>
         ))}
         {player && <PlayerProfile player={player} onClose={() => setPlayer(null)} />}
