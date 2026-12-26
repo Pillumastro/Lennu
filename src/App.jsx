@@ -5,6 +5,7 @@ import Square, { wood, squareProps, castleTarget } from "./Square";
 import { supabase } from "./supabase";
 import Online from "./Online";
 import Bots from "./Bots";
+import Profile from "./Profile";
 import { Menu, Records } from "./Home";
 
 const pieces = {
@@ -380,6 +381,10 @@ function App() {
 
   if (session && (view === "history" || view === "stats")) {
     return <Records userId={userId} view={view} onBack={() => setView("menu")} />;
+  }
+
+  if (session && profile && view === "profile") {
+    return <Profile profile={profile} onSaved={setProfile} onBack={() => setView("menu")} />;
   }
 
   if (view === "bots") {

@@ -8,6 +8,7 @@ const link = { background: "none", border: "none", color: "#81b64c", cursor: "po
 
 export function Menu({ profile, loggedIn, onSelect, onLogout }) {
   const options = [
+    ["profile", "Profile", "Your name, bio and join date", !profile],
     ["online", "Play Online", "Invite a friend with a link", !loggedIn],
     ["bots", "Play Bots", "Play against Stockfish", false],
     ["board", "Practice board", "Two players on one screen", false],
