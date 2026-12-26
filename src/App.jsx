@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Chess } from "chess.js";
-import Square, { wood } from "./Square";
+import Square, { wood, squareProps } from "./Square";
 import { supabase } from "./supabase";
 import Online from "./Online";
 import Bots from "./Bots";
@@ -452,7 +452,7 @@ function App() {
                   <div
                     key={square}
                     className="cg-wrap"
-                    onClick={() => clickSquare(square)}
+                    {...squareProps(square, clickSquare, piece?.color === game.turn())}
                     style={{
                       background: wood(light, isSelected),
                       width: "min(10vw, 68px)",
@@ -463,25 +463,15 @@ function App() {
                       fontSize: "min(8vw, 52px)",
                       cursor: "pointer",
                       position: "relative",
+                      touchAction: "none",
+                      userSelect: "none",
                       color: piece?.color === "w" ? "#fff" : "#111",
                       textShadow: piece?.color === "w"
                         ? "1px 2px 3px #333"
                         : "none"
                     }}
                   >
-                    <Square piece={piece} square={square} index={r * 8 + c} light={light} />
-
-                    {isMove && (
-                      <div style={{
-                        position: "absolute",
-                        width: piece ? "85%" : "25%",
-                        height: piece ? "85%" : "25%",
-                        borderRadius: "50%",
-                        background: piece ? "transparent" : "#0004",
-                        border: piece ? "5px solid #0004" : "none",
-                        pointerEvents: "none"
-                      }} />
-                    )}
+                    <Square piece={piece} square={square} index={r * 8 + c} light={light} dot={isMove} />
                   </div>
                 );
               })

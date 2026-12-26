@@ -11,7 +11,7 @@ export function wood(light, selected) {
 }
 
 // Contents of one square: piece plus the edge coordinates. index is the position on screen.
-export default function Square({ piece, square, index, light }) {
+export default function Square({ piece, square, index, light, dot }) {
   const label = { position: "absolute", fontSize: "min(2.6vw, 15px)", lineHeight: 1, fontWeight: "bold", color: light ? "#8c5f3b" : "#ead3a8", pointerEvents: "none" };
   return (
     <>
@@ -21,12 +21,47 @@ export default function Square({ piece, square, index, light }) {
         role: "img",
         "aria-label": `${piece.color === "w" ? "white" : "black"} ${names[piece.type]}`,
         style: {
-          width: "100%", height: "100%", backgroundSize: "cover",
+          width: "100%", height: "100%", backgroundSize: "cover", pointerEvents: "none",
           filter: piece.color === "w" ? "sepia(0.25)" : "brightness(1.15) sepia(0.2)"
         }
       })}
+      {dot && <span style={{ position: "absolute", top: "36%", left: "36%", width: "28%", height: "28%", borderRadius: "50%", background: "#0006", zIndex: 1, pointerEvents: "none" }} />}
       {index % 8 === 0 && <span style={{ ...label, top: 3, left: 3 }}>{square[1]}</span>}
       {index >= 56 && <span style={{ ...label, bottom: 3, right: 3 }}>{square[0]}</span>}
     </>
   );
+}
+
+// Clicking and dragging. The drop calls the newest click handler, so it sees the selected piece.
+let latest;
+export function squareProps(square, click, canDrag) {
+  latest = click;
+  return {
+    "data-square": square,
+    onPointerDown(e) {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      click(square);
+      const piece = e.currentTarget.querySelector("piece");
+      if (!canDrag || !piece) return;
+      const x = e.clientX, y = e.clientY;
+      const move = m => {
+        piece.style.transform = `translate(${m.clientX - x}px, ${m.clientY - y}px)`;
+        piece.style.position = "relative";
+        piece.style.zIndex = 10;
+      };
+      const end = up => {
+        window.removeEventListener("pointermove", move);
+        window.removeEventListener("pointerup", end);
+        window.removeEventListener("pointercancel", end);
+        piece.style.transform = piece.style.position = piece.style.zIndex = "";
+        if (up.type !== "pointerup") return;
+        const to = document.elementFromPoint(up.clientX, up.clientY)?.closest("[data-square]")?.dataset.square;
+        if (to && to !== square) latest(to);
+      };
+      window.addEventListener("pointermove", move);
+      window.addEventListener("pointerup", end);
+      window.addEventListener("pointercancel", end);
+    }
+  };
 }

@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import { Chess } from "chess.js";
-import Square, { wood } from "./Square";
+import Square, { wood, squareProps } from "./Square";
 import { LEVELS, think, toMove } from "./engine";
 
 const pieces = {
@@ -123,15 +123,14 @@ export default function Bots({ onExit }) {
             {squares.map(({ piece, square, light }, index) => {
               const target = targets.some(m => m.to === square);
               return (
-                <div key={square} className="cg-wrap" onClick={() => clickSquare(square)} style={{
+                <div key={square} className="cg-wrap" {...squareProps(square, clickSquare, !over && myTurn && piece?.color === color)} style={{
                   width: size, height: size, display: "flex", justifyContent: "center", alignItems: "center",
-                  position: "relative", cursor: "pointer",
+                  position: "relative", cursor: "pointer", touchAction: "none", userSelect: "none",
                   background: wood(light, selected === square),
-                  boxShadow: target ? "inset 0 0 0 5px #0004" : "none",
                   color: piece?.color === "w" ? "#fff" : "#111",
                   textShadow: piece?.color === "w" ? "1px 2px 3px #333" : "none"
                 }}>
-                  <Square piece={piece} square={square} index={index} light={light} />
+                  <Square piece={piece} square={square} index={index} light={light} dot={target} />
                 </div>
               );
             })}

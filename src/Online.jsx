@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Chess } from "chess.js";
-import Square, { wood } from "./Square";
+import Square, { wood, squareProps } from "./Square";
 import { supabase } from "./supabase";
 
 const pieces = {
@@ -109,15 +109,14 @@ export default function Online({ userId, onExit }) {
           )}
           <div style={{ display: "grid", gridTemplateColumns: "repeat(8, min(11vw, 68px))", justifyContent: "center" }}>
             {cells.map(({ piece, square, light }, index) => (
-              <div key={square} className="cg-wrap" onClick={() => click(square)} style={{
+              <div key={square} className="cg-wrap" {...squareProps(square, click, myTurn && piece?.color === color)} style={{
                 height: "min(11vw, 68px)", display: "flex", justifyContent: "center", alignItems: "center",
-                position: "relative", cursor: "pointer",
+                position: "relative", cursor: "pointer", touchAction: "none", userSelect: "none",
                 background: wood(light, selected === square),
-                boxShadow: targets.includes(square) ? "inset 0 0 0 5px #0005" : "none",
                 color: piece?.color === "w" ? "#fff" : "#111",
                 textShadow: piece?.color === "w" ? "1px 2px 3px #333" : "none"
               }}>
-                <Square piece={piece} square={square} index={index} light={light} />
+                <Square piece={piece} square={square} index={index} light={light} dot={targets.includes(square)} />
               </div>
             ))}
           </div>
