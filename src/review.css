@@ -33,7 +33,9 @@
 .rv-card strong { font-size: 18px; }
 .rv-card p { margin: 4px 0 8px; color: #b8c0c7; }
 .rv-moves { height: 232px; overflow-y: auto; }
-.rv-pair { display: grid; grid-template-columns: 34px 1fr 1fr; gap: 4px; align-items: center; margin-bottom: 2px; }
+.rv-pair { position: relative; display: grid; grid-template-columns: 34px 1fr 1fr; gap: 9px; align-items: center; padding: 1px 0; }
+/* Line between White's and Black's moves */
+.rv-pair::after { content: ""; position: absolute; top: 0; bottom: 0; left: calc(50% + 21px); width: 1px; background: #3a4046; }
 .rv-pair > span:first-child { color: #7d868e; }
 .rv .rv-move { display: flex; justify-content: space-between; align-items: center; background: none; padding: 5px 8px; }
 .rv .rv-move[aria-current] { background: #81b64c; color: #111; font-weight: 700; }
