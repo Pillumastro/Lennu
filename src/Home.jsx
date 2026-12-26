@@ -24,6 +24,7 @@ const css = `
 .card { background: #22272b; border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
 .mini { display: grid; grid-template-columns: repeat(8, 1fr); border-radius: 4px; overflow: hidden; }
 .mini div { aspect-ratio: 1; display: flex; }
+.dash .me { position: fixed; left: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); padding: 0; border: 3px solid #81b64c; border-radius: 50%; background: #101315; cursor: pointer; line-height: 0; z-index: 5; }
 .go { border: 0; border-radius: 8px; padding: 14px; font-size: 17px; font-weight: bold; color: white; background: #81b64c; cursor: pointer; }
 .dash button:disabled { opacity: 0.45; cursor: default; }
 .row { display: flex; justify-content: space-between; gap: 10px; padding: 12px 0; border-top: 1px solid #333a3f; }
@@ -31,7 +32,7 @@ const css = `
   .dash { flex-direction: column; }
   .side { width: auto; flex-direction: row; flex-wrap: wrap; align-items: center; padding: 10px; }
   .side b { padding: 0 8px; }
-  .dash main { padding: 14px; box-sizing: border-box; width: 100%; }
+  .dash main { padding: 14px 14px 100px; box-sizing: border-box; width: 100%; }
 }
 `;
 
@@ -82,8 +83,13 @@ export function Menu({ profile, loggedIn, onSelect, onLogout }) {
         {links.map(([to, label, off]) => <button key={to} disabled={off} onClick={() => onSelect(to)}>{label}</button>)}
         <button onClick={onLogout}>{loggedIn ? "Log out" : "Exit guest"}</button>
       </nav>
+      {profile && (
+        <button className="me" aria-label="Open your profile" onClick={() => onSelect("profile")}>
+          <Avatar profile={profile} size={56} />
+        </button>
+      )}
       <main>
-        <h2>{profile && <><Avatar profile={profile} size={48} />{" "}</>}{profile ? `${profile.username} (${profile.elo})` : loggedIn ? "" : "Welcome, guest"}</h2>
+        <h2>{profile ? `${profile.username} (${profile.elo})` : loggedIn ? "" : "Welcome, guest"}</h2>
         {!loggedIn && <p style={{ color: "#aaa" }}>Log in to play online and keep your game history.</p>}
         <div className="cards">
           {cards.map(([to, title, note, fen, needsLogin]) => (
