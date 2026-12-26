@@ -2,7 +2,7 @@ import Avatar from "./Avatar";
 import Flag from "./Flag";
 import Logo from "./Logo";
 import Review from "./Review";
-import NavIcon from "./NavIcon";
+import SideBar from "./SideBar";
 import HistoryBoard from "./HistoryBoard";
 import { loadBotGames } from "./saves";
 import PlayerProfile from "./PlayerProfile";
@@ -17,7 +17,7 @@ const box = { maxWidth: 520, margin: "auto" };
 const item = { display: "block", width: "100%", textAlign: "left", background: "#1c2023", color: "white", border: "1px solid #2f3437", borderRadius: 8, padding: 18, marginBottom: 10, fontSize: 18, cursor: "pointer" };
 const link = { background: "none", border: "none", color: "#81b64c", cursor: "pointer", fontSize: 16, padding: 0 };
 
-const css = `
+export const css = `
 #root { width: 100%; max-width: none; margin: 0; border: 0; }
 .dash { min-height: 100vh; display: flex; background: #161a1d; color: #eee; font-family: Arial, sans-serif; text-align: left; }
 .side { width: 180px; flex-shrink: 0; background: #101315; padding: 18px 10px; display: flex; flex-direction: column; gap: 4px; }
@@ -32,8 +32,16 @@ const css = `
 .card { background: #22272b; border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
 .mini { display: grid; grid-template-columns: repeat(8, 1fr); border-radius: 4px; overflow: hidden; }
 .mini div { aspect-ratio: 1; display: flex; }
-.dash .me { position: fixed; left: 8px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); width: 164px; box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 8px; border: 0; border-radius: 6px; background: #101315; color: white; text-align: left; cursor: pointer; z-index: 5; }
-.dash .me:hover { background: #23282c; }
+.side { position: sticky; top: 0; height: 100vh; height: 100dvh; box-sizing: border-box; overflow-y: auto; }
+.side > * { flex-shrink: 0; }
+.side .home { padding: 0 6px 10px; }
+.side .home img { width: 140px; }
+.side button.on { background: #23282c; color: white; }
+.foot { margin-top: auto; display: flex; flex-direction: column; gap: 6px; }
+.dash .me { display: flex; align-items: center; gap: 8px; padding: 8px; text-align: left; }
+.tools { display: flex; gap: 6px; border-top: 1px solid #2f3437; padding-top: 6px; }
+.side .tools button { width: 44px; height: 44px; justify-content: center; padding: 0; }
+.notes { background: #22272b; border: 1px solid #333a3f; border-radius: 8px; padding: 12px; font-size: 14px; color: #aaa; }
 .me > span:last-child { min-width: 0; }
 .me b, .me small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
 .me small { color: #81b64c; display: flex; align-items: center; gap: 4px; }
@@ -48,9 +56,12 @@ const css = `
 .row { display: flex; justify-content: space-between; gap: 10px; padding: 12px 0; border-top: 1px solid #333a3f; }
 @media (max-width: 700px) {
   .dash { flex-direction: column; }
-  .side { width: auto; flex-direction: row; flex-wrap: wrap; align-items: center; padding: 10px; }
-  .side b { padding: 0 8px; }
+  .side { position: static; height: auto; width: auto; flex-direction: row; flex-wrap: wrap; align-items: center; padding: 10px; overflow: visible; }
+  .foot { position: fixed; left: 0; right: 0; bottom: 0; flex-direction: row-reverse; justify-content: space-between; align-items: center; padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px)); background: #101315; z-index: 5; }
+  .tools { border: 0; padding: 0; }
+  .notes { position: absolute; left: 8px; bottom: 100%; }
   .dash main { padding: 14px 14px 100px; box-sizing: border-box; width: 100%; }
+  .resume { bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
 }
 `;
 
@@ -122,23 +133,10 @@ export function Menu({ profile, loggedIn, onSelect, onLogout }) {
     return () => { active = false; };
   }, [id]);
 
-  const links = [["online", "Play online", !loggedIn], ["bots", "Bots"], ["board", "Practice"], ["openings", "Openings"],
-    ["history", "History", !loggedIn], ["stats", "Stats", !loggedIn], ["profile", "Profile", !profile], ["settings", "Settings"]];
-
   return (
     <div className="dash">
       <style>{css}</style>
-      <nav className="side">
-        <b><img src="/logo.png" alt="1Chess" style={{ width: 150 }} /></b>
-        {links.map(([to, label, off]) => <button key={to} disabled={off} onClick={() => onSelect(to)}><NavIcon name={to} />{label}</button>)}
-        <button onClick={onLogout}><NavIcon name="logout" />{loggedIn ? "Log out" : "Exit guest"}</button>
-      </nav>
-      {profile && (
-        <button className="me" onClick={() => onSelect("profile")}>
-          <Avatar profile={profile} size={44} />
-          <span><b>{profile.username}</b><small>{profile.elo} ELO <Flag code={profile.country} /></small></span>
-        </button>
-      )}
+      <SideBar profile={profile} loggedIn={loggedIn} active="menu" onSelect={onSelect} onLogout={onLogout} />
       {(botOpen || practiceOpen || (loggedIn && open.length > 0)) && (
         <details className="resume">
           <summary>Continue playing ({(loggedIn ? open.length : 0) + !!botOpen + !!practiceOpen})</summary>

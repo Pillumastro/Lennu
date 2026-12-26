@@ -401,7 +401,7 @@ function App() {
   }
 
   if (session && profile && view === "profile") {
-    return <Profile profile={profile} onSaved={setProfile} onBack={() => setView("menu")} />;
+    return <Profile profile={profile} onSaved={setProfile} onSelect={setView} onLogout={logout} />;
   }
 
   if (view === "settings") {
