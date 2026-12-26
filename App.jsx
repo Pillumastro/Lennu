@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { Chess } from "chess.js";
 import { useMoveSound } from "./sounds";
 import { useSlide } from "./slide";
+import { loadPractice, savePractice, clearSaves } from "./saves";
 import Square, { wood, squareProps, castleTarget } from "./Square";
 import { supabase } from "./supabase";
 import Online from "./Online";
@@ -60,11 +61,12 @@ function App() {
   const [skill, setSkill] = useState("beginner");
   const [message, setMessage] = useState("");
 
-  const [game, setGame] = useState(new Chess());
+  const [game, setGame] = useState(loadPractice);
   const [selected, setSelected] = useState(null);
   const [moves, setMoves] = useState([]);
   useMoveSound(game);
   useSlide(game);
+  useEffect(() => savePractice(game), [game]);
 
   const userId = session?.user?.id;
   const [view, setViewState] = useState(currentView);
@@ -191,6 +193,7 @@ function App() {
     setGuest(false);
     setView("menu");
     resetGame();
+    clearSaves();
   }
 
   function clickSquare(square) {

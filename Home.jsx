@@ -5,6 +5,7 @@ import { useState, useEffect } from "react";
 import { supabase } from "./supabase";
 import { Chess } from "chess.js";
 import Square, { wood } from "./Square";
+import { loadBot, loadPractice } from "./saves";
 
 const page = { minHeight: "100vh", background: "#111315", color: "white", fontFamily: "Arial, sans-serif", padding: 25 };
 const box = { maxWidth: 520, margin: "auto" };
@@ -61,6 +62,32 @@ function MiniBoard({ fen }) {
 export function Menu({ profile, loggedIn, onSelect, onLogout }) {
   const [games, setGames] = useState([]);
   const id = profile?.id;
+  const [open, setOpen] = useState([]);
+  const bot = loadBot();
+  const botOpen = bot?.started && bot.history.length > 0 && !bot.over;
+  const practice = loadPractice();
+  const practiceOpen = practice.history().length > 0 && !practice.isGameOver();
+
+  useEffect(() => {
+    if (!id) return;
+    let active = true;
+    supabase.from("games")
+      .select("id, white, status, w:profiles!games_white_fkey(username), b:profiles!games_black_fkey(username)")
+      .in("status", ["waiting", "active"])
+      .or(`white.eq.${id},black.eq.${id}`)
+      .order("created_at", { ascending: false })
+      .limit(5)
+      .then(({ data, error }) => {
+        if (error) console.error("Unfinished games:", error.message);
+        else if (active) setOpen(data);
+      });
+    return () => { active = false; };
+  }, [id]);
+
+  function resume(gameId) {
+    window.history.pushState({ view: "online" }, "", "?game=" + gameId);
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  }
 
   useEffect(() => {
     if (!id) return;
@@ -95,6 +122,30 @@ export function Menu({ profile, loggedIn, onSelect, onLogout }) {
       <main>
         {!loggedIn && <h2>Welcome, guest</h2>}
         {!loggedIn && <p style={{ color: "#aaa" }}>Log in to play online and keep your game history.</p>}
+        {(botOpen || practiceOpen || (loggedIn && open.length > 0)) && (
+          <div className="card" style={{ marginBottom: 14 }}>
+            <h3 style={{ margin: 0 }}>Continue playing</h3>
+            {loggedIn && open.map(g => (
+              <div key={g.id} className="row">
+                <span>{g.status === "waiting" ? "Waiting for a friend"
+                  : `Online vs ${(g.white === id ? g.b : g.w)?.username ?? "Unknown"}`}</span>
+                <button className="go" style={{ padding: "8px 16px" }} onClick={() => resume(g.id)}>Continue</button>
+              </div>
+            ))}
+            {botOpen && (
+              <div className="row">
+                <span>Stockfish, {bot.elo} ELO</span>
+                <button className="go" style={{ padding: "8px 16px" }} onClick={() => onSelect("bots")}>Continue</button>
+              </div>
+            )}
+            {practiceOpen && (
+              <div className="row">
+                <span>Practice board</span>
+                <button className="go" style={{ padding: "8px 16px" }} onClick={() => onSelect("board")}>Continue</button>
+              </div>
+            )}
+          </div>
+        )}
         <div className="cards">
           {cards.map(([to, title, note, fen, needsLogin]) => (
             <div key={to} className="card">
