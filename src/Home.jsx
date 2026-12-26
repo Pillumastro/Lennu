@@ -31,6 +31,11 @@ const css = `
 .me small { color: #81b64c; }
 .go { border: 0; border-radius: 8px; padding: 14px; font-size: 17px; font-weight: bold; color: white; background: #81b64c; cursor: pointer; }
 .dash button:disabled { opacity: 0.45; cursor: default; }
+.resume { position: fixed; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); width: 250px; max-width: calc(100vw - 24px); background: #22272b; border: 1px solid #333a3f; border-radius: 10px; font-size: 14px; z-index: 6; }
+.resume summary { padding: 10px 12px; cursor: pointer; font-weight: bold; }
+.resume > div { max-height: 40vh; overflow-y: auto; padding: 0 12px; }
+.resume .row { align-items: center; padding: 7px 0; }
+.resume button { border: 0; border-radius: 6px; padding: 4px 9px; margin-left: 4px; cursor: pointer; color: white; background: #343a40; }
 .row { display: flex; justify-content: space-between; gap: 10px; padding: 12px 0; border-top: 1px solid #333a3f; }
 @media (max-width: 700px) {
   .dash { flex-direction: column; }
@@ -72,17 +77,23 @@ export function Menu({ profile, loggedIn, onSelect, onLogout }) {
     if (!id) return;
     let active = true;
     supabase.from("games")
-      .select("id, white, status, w:profiles!games_white_fkey(username), b:profiles!games_black_fkey(username)")
+      .select("id, white, status, matchmaking, w:profiles!games_white_fkey(username), b:profiles!games_black_fkey(username)")
       .in("status", ["waiting", "active"])
       .or(`white.eq.${id},black.eq.${id}`)
       .order("created_at", { ascending: false })
       .limit(5)
       .then(({ data, error }) => {
         if (error) console.error("Unfinished games:", error.message);
-        else if (active) setOpen(data);
+        else if (active) setOpen(data.filter(g => !(g.status === "waiting" && g.matchmaking)));
       });
     return () => { active = false; };
   }, [id]);
+
+  async function cancel(gameId) {
+    const { error } = await supabase.functions.invoke("chess", { body: { action: "cancel", gameId } });
+    if (error) return console.error("Cancel game:", error.message);
+    setOpen(list => list.filter(g => g.id !== gameId));
+  }
 
   function resume(gameId) {
     window.history.pushState({ view: "online" }, "", "?game=" + gameId);
@@ -119,33 +130,28 @@ export function Menu({ profile, loggedIn, onSelect, onLogout }) {
           <span><b>{profile.username}</b><small>{profile.elo} ELO</small></span>
         </button>
       )}
+      {(botOpen || practiceOpen || (loggedIn && open.length > 0)) && (
+        <details className="resume">
+          <summary>Continue playing ({(loggedIn ? open.length : 0) + !!botOpen + !!practiceOpen})</summary>
+          <div>
+            {loggedIn && open.map(g => (
+              <div key={g.id} className="row">
+                <span>{g.status === "waiting" ? "Friend invite"
+                  : `vs ${(g.white === id ? g.b : g.w)?.username ?? "Unknown"}`}</span>
+                <span>
+                  <button onClick={() => resume(g.id)}>Open</button>
+                  {g.status === "waiting" && g.white === id && <button aria-label="Cancel invite" onClick={() => cancel(g.id)}>✕</button>}
+                </span>
+              </div>
+            ))}
+            {botOpen && <div className="row"><span>Stockfish, {bot.elo}</span><button onClick={() => onSelect("bots")}>Open</button></div>}
+            {practiceOpen && <div className="row"><span>Practice board</span><button onClick={() => onSelect("board")}>Open</button></div>}
+          </div>
+        </details>
+      )}
       <main>
         {!loggedIn && <h2>Welcome, guest</h2>}
         {!loggedIn && <p style={{ color: "#aaa" }}>Log in to play online and keep your game history.</p>}
-        {(botOpen || practiceOpen || (loggedIn && open.length > 0)) && (
-          <div className="card" style={{ marginBottom: 14 }}>
-            <h3 style={{ margin: 0 }}>Continue playing</h3>
-            {loggedIn && open.map(g => (
-              <div key={g.id} className="row">
-                <span>{g.status === "waiting" ? "Waiting for a friend"
-                  : `Online vs ${(g.white === id ? g.b : g.w)?.username ?? "Unknown"}`}</span>
-                <button className="go" style={{ padding: "8px 16px" }} onClick={() => resume(g.id)}>Continue</button>
-              </div>
-            ))}
-            {botOpen && (
-              <div className="row">
-                <span>Stockfish, {bot.elo} ELO</span>
-                <button className="go" style={{ padding: "8px 16px" }} onClick={() => onSelect("bots")}>Continue</button>
-              </div>
-            )}
-            {practiceOpen && (
-              <div className="row">
-                <span>Practice board</span>
-                <button className="go" style={{ padding: "8px 16px" }} onClick={() => onSelect("board")}>Continue</button>
-              </div>
-            )}
-          </div>
-        )}
         <div className="cards">
           {cards.map(([to, title, note, fen, needsLogin]) => (
             <div key={to} className="card">
