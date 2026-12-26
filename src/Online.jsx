@@ -30,7 +30,7 @@ function PlayerBar({ player, side, onOpen, time }) {
       <button disabled={!player} onClick={() => onOpen(player)}
         style={{ background: "none", border: "none", color: "white", fontSize: 16, cursor: player ? "pointer" : "default", display: "inline-flex", alignItems: "center", gap: 10 }}>
         <Avatar profile={player} size={40} />
-        {player ? `${player.username} (${player.elo})` : "Waiting..."}
+        {player ? `${player.username} (${player.elo})` : side ? "Waiting..." : "Opponent"}
         <span style={{ color: "#aaa" }}>{side}</span>
       </button>
       {time != null && <span style={{ marginLeft: 8, padding: "6px 12px", borderRadius: 6, background: "#343a40", fontSize: 20, fontWeight: "bold" }}>{clockText(time)}</span>}
@@ -61,15 +61,14 @@ export default function Online({ userId, onExit }) {
   const black = game?.black;
 
   useEffect(() => {
-    const ids = [white, black].filter(Boolean);
-    if (!ids.length) return;
+    const ids = [userId, white, black].filter(Boolean);
     let active = true;
     supabase.from("profiles").select("*").in("id", ids).then(({ data, error }) => {
       if (error) return console.error("Player loading error:", error.message);
       if (active) setPlayers(Object.fromEntries(data.map(p => [p.id, p])));
     });
     return () => { active = false; };
-  }, [white, black]);
+  }, [userId, white, black]);
 
   useEffect(() => {
     if (!gameId) return;
@@ -123,7 +122,7 @@ export default function Online({ userId, onExit }) {
   if (game?.pgn) chess.loadPgn(game.pgn);
   useMoveSound(chess);
   useSlide(chess);
-  const color = game?.white === userId ? "w" : "b";
+  const color = game && game.white !== userId ? "b" : "w";
   const myTurn = game?.status === "active" && chess.turn() === color;
   const targets = selected ? chess.moves({ square: selected, verbose: true }).map(m => m.to) : [];
 
@@ -210,22 +209,22 @@ export default function Online({ userId, onExit }) {
     row.map((piece, c) => ({ piece, square: "abcdefgh"[c] + (8 - r), light: (r + c) % 2 === 0 })));
   if (color === "b") cells = cells.reverse();
 
-  const mine = { player: players[color === "w" ? white : black], side: color === "w" ? "White" : "Black" };
-  const theirs = { player: players[color === "w" ? black : white], side: color === "w" ? "Black" : "White" };
+  const mine = { player: players[userId], side: game ? (color === "w" ? "White" : "Black") : "" };
+  const theirs = { player: players[color === "w" ? black : white], side: game ? (color === "w" ? "Black" : "White") : "" };
 
   return (
     <div style={{ minHeight: "100vh", background: "#111315", color: "white", fontFamily: "Arial, sans-serif", padding: 20, textAlign: "center" }}>
       <div style={{ display: "flex", marginBottom: 12 }}><Logo onHome={leave} /></div>
       {error && <p style={{ color: "#f0c674" }}>{error}</p>}
-      {!gameId && <TimePicker onStart={createGame} busy={busy} />}
-      {game && (
-        <>
-          <p>
+      {(game || !gameId) && (
+        <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", alignItems: "center", gap: 30 }}>
+        <div>
+          {game && <p>
             {game.status === "waiting" ? (game.matchmaking ? "Searching for an opponent..." : "Waiting for your friend...")
               : game.result || (myTurn ? "Your turn" : "Friend's turn")}
             {" "}(you are {color === "w" ? "White" : "Black"})
-          </p>
-          {game.status === "waiting" && !game.matchmaking && (
+          </p>}
+          {game?.status === "waiting" && !game.matchmaking && (
             <button style={btn} onClick={() => navigator.clipboard.writeText(window.location.href)}>Copy invite link</button>
           )}
           <PlayerBar {...theirs} time={timeLeft(color === "w" ? "b" : "w")} onOpen={setViewing} />
@@ -248,7 +247,9 @@ export default function Online({ userId, onExit }) {
             })}
           </div>
           <PlayerBar {...mine} time={timeLeft(color)} onOpen={setViewing} />
-        </>
+        </div>
+        {!gameId && <div style={{ width: 320, maxWidth: "100%" }}><TimePicker onStart={createGame} busy={busy} /></div>}
+        </div>
       )}
       {viewing && <PlayerProfile player={viewing} onClose={() => setViewing(null)} />}
       <button style={{ ...btn, background: "#343a40", marginTop: 20 }} onClick={leave}>Back</button>
