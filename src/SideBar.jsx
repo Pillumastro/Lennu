@@ -29,7 +29,7 @@ export default function SideBar({ profile, loggedIn, active, onSelect, onLogout 
         <div className="tools">
           <button aria-label="Notifications" aria-expanded={open === "bell"} onClick={() => setOpen(open === "bell" ? "" : "bell")}><Icon d={BELL} /></button>
           <button aria-label="Settings" onClick={() => onSelect("settings")}><Gear /></button>
-          <button className="premium" aria-expanded={open === "premium"} onClick={() => setOpen(open === "premium" ? "" : "premium")}>♛ Premium</button>
+          <button className="premium" aria-label="Premium" title="Premium" aria-expanded={open === "premium"} onClick={() => setOpen(open === "premium" ? "" : "premium")}><svg width="22" height="22" viewBox="0 0 24 24" fill="#3d2a00" aria-hidden="true"><path d="M3 7l5 4 4-7 4 7 5-4-2 11H5zM5 19h14v2H5z" /></svg></button>
         </div>
       </div>
     </nav>
