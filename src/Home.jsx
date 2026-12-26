@@ -128,7 +128,7 @@ export function Menu({ profile, loggedIn, onSelect, onLogout }) {
     <div className="dash">
       <style>{css}</style>
       <nav className="side">
-        <b>1CHESS</b>
+        <b><img src="/logo.png" alt="1Chess" style={{ width: 150 }} /></b>
         {links.map(([to, label, off]) => <button key={to} disabled={off} onClick={() => onSelect(to)}><NavIcon name={to} />{label}</button>)}
         <button onClick={onLogout}><NavIcon name="logout" />{loggedIn ? "Log out" : "Exit guest"}</button>
       </nav>

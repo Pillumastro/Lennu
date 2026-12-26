@@ -276,7 +276,7 @@ function App() {
             color: "#81b64c",
             textAlign: "center"
           }}>
-            1CHESS
+<img src="/logo.png" alt="1Chess" style={{ width: 240 }} />
           </h1>
 
           <h2 style={{ textAlign: "center" }}>
