@@ -41,3 +41,21 @@ export function clearSaves() {
     localStorage.removeItem(BOT);
   } catch {}
 }
+
+// Finished bot games, kept on this device and listed under each account
+const BOT_GAMES = "1chess-bot-games";
+export function loadBotGames(userId) {
+  try {
+    return JSON.parse(localStorage.getItem(BOT_GAMES) ?? "[]").filter(g => g.userId === userId);
+  } catch {
+    return [];
+  }
+}
+export function recordBotGame(game) {
+  try {
+    const all = JSON.parse(localStorage.getItem(BOT_GAMES) ?? "[]");
+    const old = all.find(g => g.id === game.id);
+    const rest = all.filter(g => g.id !== game.id);
+    write(BOT_GAMES, JSON.stringify([{ ...game, date: old?.date ?? game.date }, ...rest].slice(0, 100)));
+  } catch {}
+}

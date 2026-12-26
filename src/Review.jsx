@@ -1,13 +1,11 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { Chess } from "chess.js";
 import Square, { wood } from "./Square";
+import { KINDS, chance, classify } from "./classify";
+import { playMove, soundOn, setSound } from "./sounds";
+import { getSpeed } from "./slide";
+import "./review.css";
 
-const size = "min(calc((100vw - 90px) / 8), 9vh, 70px)";
-const btn = { background: "#343a40", color: "white", border: "none", padding: "10px 16px", borderRadius: 7, cursor: "pointer", fontSize: 16 };
-const MARKS = { Best: "#81b64c", Fine: "#9aa5ad", Slip: "#e2c044", Mistake: "#e8893a", Blunder: "#e0554f" };
-
-// White's chance of winning, from 0 to 1
-const chance = e => e.mate != null ? (e.mate > 0 ? 1 : 0) : 1 / (1 + Math.exp(-e.cp / 250));
 const text = e => e.mate != null ? (e.mate === 0 ? "#" : `M${Math.abs(e.mate)}`) : (e.cp > 0 ? "+" : "") + (e.cp / 100).toFixed(1);
 
 // Analyses every position, one after another
@@ -17,9 +15,9 @@ function useAnalysis(fens) {
   useEffect(() => {
     const worker = new Worker("/stockfish/stockfish-19-lite-single.js");
     const done = [];
-    let last = { cp: 0 };
+    let lines = [];
     const sign = () => (fens[done.length].split(" ")[1] === "w" ? 1 : -1);
-    const save = result => { done.push(result); setEvals([...done]); next(); };
+    const save = result => { done.push(result); lines = []; setEvals([...done]); next(); };
     function next() {
       if (done.length >= fens.length) return;
       const game = new Chess(fens[done.length]);
@@ -31,12 +29,12 @@ function useAnalysis(fens) {
     worker.onerror = () => setFailed(true);
     worker.onmessage = ({ data }) => {
       const line = String(data);
-      if (line === "uciok") worker.postMessage("isready");
+      if (line === "uciok") { worker.postMessage("setoption name MultiPV value 2"); worker.postMessage("isready"); }
       else if (line === "readyok") next();
       else if (line.startsWith("info") && !/bound/.test(line)) {
         const m = line.match(/ score (cp|mate) (-?\d+)/);
-        if (m) last = m[1] === "cp" ? { cp: m[2] * sign() } : { mate: m[2] * sign(), cp: 0 };
-      } else if (line.startsWith("bestmove")) save({ ...last, best: line.split(" ")[1] });
+        if (m) lines[(line.match(/ multipv (\d+)/)?.[1] ?? 1) - 1] = m[1] === "cp" ? { cp: m[2] * sign() } : { mate: m[2] * sign(), cp: 0 };
+      } else if (line.startsWith("bestmove")) save({ ...lines[0], second: lines[1], best: line.split(" ")[1] });
     };
     worker.postMessage("uci");
     return () => worker.terminate();
@@ -44,78 +42,150 @@ function useAnalysis(fens) {
   return [evals, failed];
 }
 
+const centre = (sq, flip) => {
+  const x = sq.charCodeAt(0) - 97, y = 8 - sq[1];
+  return flip ? [7.5 - x, 7.5 - y] : [x + 0.5, y + 0.5];
+};
+
+function Arrow({ move, flip }) {
+  const [x1, y1] = centre(move.slice(0, 2), flip), [x2, y2] = centre(move.slice(2, 4), flip);
+  const dx = Math.abs(x2 - x1), dy = Math.abs(y2 - y1);
+  // Knight moves bend, long leg first
+  const [cx, cy] = dx * dy === 2 ? (dx > dy ? [x2, y1] : [x1, y2]) : [x1, y1];
+  const angle = Math.atan2(y2 - cy, x2 - cx);
+  const bx = x2 - 0.42 * Math.cos(angle), by = y2 - 0.42 * Math.sin(angle);
+  const sx = -0.27 * Math.sin(angle), sy = 0.27 * Math.cos(angle);
+  return (
+    <svg className="rv-arrow" viewBox="0 0 8 8" aria-hidden="true">
+      <path d={`M${x1} ${y1} L${cx} ${cy} L${bx} ${by}`} />
+      <polygon points={`${bx + sx},${by + sy} ${x2},${y2} ${bx - sx},${by - sy}`} />
+    </svg>
+  );
+}
+
+const Badge = ({ kind }) => <span className="rv-badge" title={kind} style={{ background: KINDS[kind][1] }}>{KINDS[kind][0]}</span>;
+
 export default function Review({ pgn, color = "w", onClose }) {
-  const { moves, fens } = useMemo(() => {
+  const { moves, fens, ended } = useMemo(() => {
     const game = new Chess();
     game.loadPgn(pgn || "");
     const moves = game.history({ verbose: true });
-    return { moves, fens: [new Chess().fen(), ...moves.map(m => m.after)] };
+    const result = game.getHeaders().Result;
+    return { moves, fens: [moves[0]?.before ?? game.fen(), ...moves.map(m => m.after)], ended: !!result && result !== "*" };
   }, [pgn]);
   const [evals, failed] = useAnalysis(fens);
   const [ply, setPly] = useState(0);
-  const go = n => setPly(Math.max(0, Math.min(moves.length, n)));
+  const [better, setBetter] = useState(false); // show the position before, with the better move
+  const [arrows, setArrows] = useState(true);
+  const [sound, setOn] = useState(soundOn);
+  const board = useRef(null), list = useRef(null), previous = useRef(0);
+  const go = n => { setBetter(false); setPly(Math.max(0, Math.min(moves.length, n))); };
 
   useEffect(() => {
-    const onKey = e => e.key === "ArrowLeft" ? go(ply - 1) : e.key === "ArrowRight" && go(ply + 1);
+    const onKey = e => {
+      const n = { ArrowLeft: ply - 1, ArrowRight: ply + 1, Home: 0, End: moves.length }[e.key];
+      if (n !== undefined) { e.preventDefault(); go(n); }
+    };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   });
 
-  const win = e => e.win ?? chance(e);
-  const label = i => {
-    const before = evals[i], after = evals[i + 1];
-    if (!before || !after) return null;
-    if (moves[i].lan === before.best) return "Best";
-    const lost = (win(before) - win(after)) * (moves[i].color === "w" ? 1 : -1);
-    return lost < 0.04 ? "Fine" : lost < 0.1 ? "Slip" : lost < 0.2 ? "Mistake" : "Blunder";
-  };
+  // Slide the piece and play its sound whenever the selected move changes
+  useLayoutEffect(() => {
+    const from = previous.current;
+    previous.current = ply;
+    if (from === ply) return;
+    const forward = ply > from, move = moves[forward ? ply - 1 : from - 1];
+    if (ply) playMove(moves[ply - 1], new Chess(fens[ply]), ended && ply === moves.length);
+    if (Math.abs(ply - from) !== 1 || !getSpeed()) return;
+    const at = sq => board.current.querySelector(`[data-at="${sq}"]`);
+    const start = at(forward ? move.from : move.to), end = at(forward ? move.to : move.from);
+    const a = start.getBoundingClientRect(), b = end.getBoundingClientRect();
+    end.querySelector("piece")?.animate([{ transform: `translate(${a.left - b.left}px, ${a.top - b.top}px)` }, { transform: "none" }], { duration: getSpeed(), easing: "ease-out" });
+  }, [ply]);
 
-  const current = evals[ply];
-  const best = current?.best;
-  const bestSan = best && new Chess(fens[ply]).move({ from: best.slice(0, 2), to: best.slice(2, 4), promotion: best[4] }).san;
-  const played = moves[ply - 1];
-  const white = current ? win(current) : 0.5;
-  let cells = new Chess(fens[ply]).board().flatMap((row, r) =>
+  useEffect(() => {
+    const box = list.current, row = box.querySelector("[aria-current]");
+    if (!row) box.scrollTop = 0;
+    else box.scrollTop += row.getBoundingClientRect().top - box.getBoundingClientRect().top - box.clientHeight / 2;
+  }, [ply]);
+
+  const kinds = moves.map((m, i) => classify(m, evals[i], evals[i + 1]));
+  const played = moves[ply - 1], kind = kinds[ply - 1];
+  const canImprove = played && evals[ply - 1] && played.lan !== evals[ply - 1].best;
+  const comparing = better && canImprove;
+  const shown = comparing ? ply - 1 : ply;
+  const current = evals[shown];
+  const san = (i) => evals[i]?.best && evals[i].best !== "(none)" ? new Chess(fens[i]).move({ from: evals[i].best.slice(0, 2), to: evals[i].best.slice(2, 4), promotion: evals[i].best[4] }).san : null;
+  const best = san(shown) && current.best;
+  const white = current ? chance(current) : 0.5;
+  const flip = color === "b";
+  const cells = new Chess(fens[shown]).board().flatMap((row, r) =>
     row.map((piece, c) => ({ piece, square: "abcdefgh"[c] + (8 - r), light: (r + c) % 2 === 0 })));
-  if (color === "b") cells.reverse();
+  if (flip) cells.reverse();
+  const side = c => <div className="rv-side"><i className={c} />{c === "w" ? "White" : "Black"}</div>;
+  const move = i => moves[i] ? (
+    <button className="rv-move" aria-current={ply === i + 1 || undefined} onClick={() => go(i + 1)}>
+      {moves[i].san}{kinds[i] && <Badge kind={kinds[i]} />}
+    </button>
+  ) : <span />;
 
   return (
-    <div style={{ minHeight: "100vh", background: "#111315", color: "white", fontFamily: "Arial, sans-serif", padding: 16, textAlign: "center" }}>
-      <button style={btn} onClick={onClose}>Close review</button>
-      <h2 style={{ color: "white" }}>Game review</h2>
-      <p style={{ color: "#aaa" }}>{failed ? "Stockfish could not load." : evals.length < fens.length ? `Analysing ${evals.length} of ${fens.length}...` : "Analysis complete"}</p>
-      <div style={{ display: "flex", justifyContent: "center", gap: 8 }}>
-        <div title={current ? text(current) : ""} style={{ width: 18, borderRadius: 4, overflow: "hidden", background: "#33373b", display: "flex", flexDirection: color === "w" ? "column-reverse" : "column" }}>
-          <div style={{ height: `${white * 100}%`, background: "#f1ead8", transition: "height .3s" }} />
-        </div>
-        <div style={{ display: "grid", gridTemplateColumns: `repeat(8, ${size})` }}>
-          {cells.map(({ piece, square, light }) => {
-            const hint = best && (best.slice(0, 2) === square || best.slice(2, 4) === square);
-            return (
-              <div key={square} className="cg-wrap" style={{ width: size, height: size, display: "flex", position: "relative", background: wood(light, played?.from === square || played?.to === square), boxShadow: hint ? "inset 0 0 0 4px #3fa7d6" : "none" }}>
-                <Square piece={piece} square="" index={-1} />
-              </div>
-            );
-          })}
-        </div>
-      </div>
-      <p>
-        {current ? `Eval ${text(current)}` : "Eval ..."}
-        {bestSan && <span style={{ color: "#3fa7d6" }}> | Best move: {bestSan}</span>}
-      </p>
-      <p style={{ minHeight: 20, color: MARKS[label(ply - 1)] }}>{played && `${played.san} ${label(ply - 1) ?? ""}`}</p>
-      <div style={{ display: "flex", justifyContent: "center", gap: 6 }}>
-        {[["⏮", 0, "First"], ["◀", ply - 1, "Previous"], ["▶", ply + 1, "Next"], ["⏭", moves.length, "Last"]].map(([icon, n, name]) => (
-          <button key={name} aria-label={name} style={btn} onClick={() => go(n)}>{icon}</button>
-        ))}
-      </div>
-      <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 4, maxWidth: 600, margin: "14px auto" }}>
-        {moves.map((m, i) => (
-          <button key={i} onClick={() => go(i + 1)} style={{ ...btn, padding: "5px 8px", fontSize: 14, color: MARKS[label(i)] ?? "white", outline: ply === i + 1 ? "2px solid #81b64c" : "none" }}>
-            {m.color === "w" ? `${Math.floor(i / 2) + 1}. ` : ""}{m.san}
-          </button>
-        ))}
-      </div>
+    <div className="rv">
+      <header>
+        <h2>Game review</h2>
+        <button onClick={onClose}>Close review</button>
+      </header>
+      <main>
+        <section className="rv-play">
+          {side(flip ? "w" : "b")}
+          <div className="rv-row">
+            <div className={`rv-bar${flip ? " flip" : ""}`} role="img" aria-label={`Evaluation ${current ? text(current) : "pending"}`}>
+              <div style={{ height: `${white * 100}%` }} />
+              <span className={(white >= 0.5) !== flip ? "low" : "high"}>{current ? text(current).replace("+", "") : "…"}</span>
+            </div>
+            <div className="rv-board" ref={board}>
+              {cells.map(({ piece, square, light }, i) => (
+                <div key={square} data-at={square} className="cg-wrap rv-square" style={{ background: wood(light, played?.from === square || played?.to === square) }}>
+                  <Square piece={piece} square={square} index={i} light={light} />
+                  {!comparing && kind && played.to === square && <Badge kind={kind} />}
+                </div>
+              ))}
+              {arrows && best && <Arrow move={best} flip={flip} />}
+            </div>
+          </div>
+          {side(flip ? "b" : "w")}
+        </section>
+        <aside>
+          <div className="rv-status" aria-live="polite">
+            {failed ? "Stockfish could not load. Reload the page to try again." : evals.length < fens.length ? <>Analysing position {evals.length + 1} of {fens.length}<progress value={evals.length} max={fens.length} /></> : "Analysis complete"}
+          </div>
+          <div className="rv-card">
+            <strong>{played ? `${played.san}${kind ? ` is ${kind === "Best" ? "the best move" : kind === "Inaccuracy" ? "an inaccuracy" : kind === "Excellent" ? "excellent" : kind === "Good" || kind === "Great" ? `a ${kind.toLowerCase()} move` : `a ${kind.toLowerCase()}`}` : ""}` : "Starting position"}</strong>
+            <p>{comparing ? `Better was ${san(shown)}.` : san(ply) ? `Arrow: ${new Chess(fens[ply]).turn() === "w" ? "White" : "Black"}’s best ${played ? "reply" : "move"}, ${san(ply)}.` : current ? "The game is over." : "Waiting for Stockfish."}</p>
+            {canImprove && <button onClick={() => setBetter(!better)}>{comparing ? "Back to the game move" : `Show better move (${san(ply - 1)})`}</button>}
+          </div>
+          <div className="rv-moves" ref={list}>
+            {moves.map((m, i) => i % 2 === 0 && <div className="rv-pair" key={i}><span>{i / 2 + 1}</span>{move(i)}{move(i + 1)}</div>)}
+            {!moves.length && <p>This game has no moves to review.</p>}
+          </div>
+          <div className="rv-nav">
+            {[["⏮", 0, "First"], ["◀", ply - 1, "Previous"], ["▶", ply + 1, "Next"], ["⏭", moves.length, "Last"]].map(([icon, n, name]) => (
+              <button key={name} aria-label={name} onClick={() => go(n)}>{icon}&#xFE0E;</button>
+            ))}
+          </div>
+          <div className="rv-options">
+            <label><input type="checkbox" checked={sound} onChange={e => { setSound(e.target.checked); setOn(e.target.checked); }} /> Sound</label>
+            <label><input type="checkbox" checked={arrows} onChange={e => setArrows(e.target.checked)} /> Best move arrow</label>
+          </div>
+          <table>
+            <thead><tr><th /><th>White</th><th>Black</th></tr></thead>
+            <tbody>{Object.keys(KINDS).map(k => (
+              <tr key={k}><td><Badge kind={k} />{k}</td>{["w", "b"].map(c => <td key={c}>{kinds.filter((x, i) => x === k && moves[i].color === c).length}</td>)}</tr>
+            ))}</tbody>
+          </table>
+        </aside>
+      </main>
     </div>
   );
 }

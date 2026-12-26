@@ -13,9 +13,14 @@ function audio() {
   return ctx;
 }
 // Browsers only allow sound after the player has clicked or tapped the page
-window.addEventListener("pointerdown", audio);
+for (const event of ["pointerdown", "pointerup", "touchend", "keydown"]) window.addEventListener(event, audio);
+
+const KEY = "1chess-sound";
+export const soundOn = () => { try { return localStorage.getItem(KEY) !== "off"; } catch { return true; } };
+export const setSound = on => { try { localStorage.setItem(KEY, on ? "on" : "off"); } catch { /* storage blocked */ } };
 
 async function play(name) {
+  if (!soundOn()) return;
   const a = audio(), source = a.createBufferSource();
   source.buffer = await buffers[name];
   source.connect(a.destination);
@@ -31,8 +36,14 @@ export function useMoveSound(chess) {
     before.current = count;
     if (previous === null || count !== previous + 1) return;
     const last = chess.history({ verbose: true }).at(-1);
-    const name = chess.isCheckmate() ? "checkmate" : chess.isCheck() ? "check" : last.flags.includes("e") ? "enpassant"
-      : last.flags.includes("c") ? "capture" : /[kq]/.test(last.flags) ? "castle" : "move";
+    const name = soundName(last, chess);
     play(name).catch(() => {});
   }, [count]);
 }
+
+function soundName(move, position, ended) {
+  if (ended || position.isCheckmate() || position.isDraw()) return "checkmate";
+  const f = move.flags;
+  return position.isCheck() ? "check" : f.includes("e") ? "enpassant" : f.includes("c") ? "capture" : /[kq]/.test(f) ? "castle" : "move";
+}
+export const playMove = (move, position, ended) => play(soundName(move, position, ended)).catch(() => {});

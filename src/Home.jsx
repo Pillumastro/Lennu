@@ -2,6 +2,7 @@ import Avatar from "./Avatar";
 import Flag from "./Flag";
 import Logo from "./Logo";
 import Review from "./Review";
+import { loadBotGames } from "./saves";
 import PlayerProfile from "./PlayerProfile";
 import { useState, useEffect } from "react";
 import { supabase } from "./supabase";
@@ -215,6 +216,15 @@ export function Records({ userId, view, onBack }) {
   });
   const count = o => rows.filter(r => r.outcome === o).length;
 
+  // History also lists bot games; Stats stays online-only
+  const bots = loadBotGames(userId).map(g => ({
+    id: "bot-" + g.id, pgn: g.pgn, bot: g.elo, mine: g.color === "w" ? "White" : "Black", time: g.date,
+    outcome: g.result === "1/2-1/2" ? "Draw" : (g.result === "1-0") === (g.color === "w") ? "Win" : "Loss",
+    date: new Date(g.date).toLocaleDateString()
+  }));
+  const times = new Map((games ?? []).map(g => [g.id, Date.parse(g.created_at)]));
+  const all = [...rows.map(r => ({ ...r, time: times.get(r.id) })), ...bots].sort((a, b) => b.time - a.time);
+
   if (review) return <Review pgn={review.pgn} color={review.mine === "White" ? "w" : "b"} onClose={() => setReview(null)} />;
 
   return (
@@ -225,7 +235,7 @@ export function Records({ userId, view, onBack }) {
         <h2>{view === "stats" ? "Stats" : "Game history"}</h2>
         {error && <p style={{ color: "#f0c674" }}>Could not load games: {error}</p>}
         {!games && !error && <p>Loading...</p>}
-        {games && !rows.length && <p>No finished games yet. Play a friend to get started.</p>}
+        {games && !(view === "history" ? all : rows).length && <p>No finished games yet. Play a game to get started.</p>}
         {view === "stats" && rows.length > 0 && (
           <>
             <p>Games played: {rows.length}</p>
@@ -235,7 +245,7 @@ export function Records({ userId, view, onBack }) {
             <p>Win rate: {Math.round(100 * count("Win") / rows.length)}%</p>
           </>
         )}
-        {view === "history" && rows.map(r => (
+        {view === "history" && all.map(r => (
           <div key={r.id} style={{ ...item, cursor: "default" }}>
             {r.outcome} vs{" "}
             {r.opponent ? (
@@ -245,7 +255,7 @@ export function Records({ userId, view, onBack }) {
                 {r.opponent.username}
                 <Flag code={r.opponent.country} />
               </button>
-            ) : "Unknown"}
+            ) : r.bot ? `Stockfish, ${r.bot} ELO` : "Unknown"}
             <div style={{ color: "#aaa", fontSize: 14, marginTop: 4 }}>You played {r.mine}, started {r.date}</div>
             {r.pgn && <button style={{ ...link, marginTop: 8 }} onClick={() => setReview(r)}>Review game</button>}
           </div>

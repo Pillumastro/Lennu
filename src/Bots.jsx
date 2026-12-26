@@ -7,8 +7,9 @@ import { useMoveSound } from "./sounds";
 import { useSlide, getSpeed } from "./slide";
 import { premoveTargets } from "./premove";
 import Square, { wood, squareProps, castleTarget } from "./Square";
+import { supabase } from "./supabase";
 import { LEVELS, think, toMove } from "./engine";
-import { loadBot, saveBot } from "./saves";
+import { loadBot, saveBot, recordBotGame } from "./saves";
 
 const pieces = {
   w: { k: "♔", q: "♕", r: "♖", b: "♗", n: "♘", p: "♙" },
@@ -43,9 +44,23 @@ export default function Bots({ onExit }) {
   }, [history]);
   const over = resigned || game.isGameOver();
   const myTurn = game.turn() === color;
+  const [gameId, setGameId] = useState(() => saved?.gameId ?? String(Date.now()));
+
+  // Adds a finished game to History; the same game is only listed once
+  useEffect(() => {
+    if (!started || !over || !history.length) return;
+    const result = game.isCheckmate() ? (game.turn() === "b" ? "1-0" : "0-1") : resigned ? (color === "w" ? "0-1" : "1-0") : "1/2-1/2";
+    const copy = new Chess();
+    copy.loadPgn(game.pgn());
+    copy.setHeader("Result", result);
+    supabase.auth.getSession().then(({ data }) => {
+      const userId = data.session?.user.id;
+      if (userId) recordBotGame({ id: gameId, userId, elo, color, result, pgn: copy.pgn(), date: Date.now() });
+    });
+  }, [started, over, gameId]);
   useMoveSound(game);
   useSlide(game);
-  useEffect(() => saveBot({ elo, color, pref, started, history, resigned }), [elo, color, pref, started, history, resigned]);
+  useEffect(() => saveBot({ elo, color, pref, started, history, resigned, gameId }), [elo, color, pref, started, history, resigned, gameId]);
   const [premove, setPremove] = useState(null);
 
   // Plays the premove once it is your turn, if it is legal by then
@@ -74,6 +89,7 @@ export default function Bots({ onExit }) {
   }, [started, over, myTurn, failed, history, elo]);
 
   function reset() {
+    setGameId(String(Date.now()));
     setPremove(null);
     setHistory([]);
     setSelected(null);
