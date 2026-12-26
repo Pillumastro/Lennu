@@ -9,15 +9,12 @@ import { useMoveSound } from "./sounds";
 import { useSlide, getSpeed } from "./slide";
 import { premoveTargets } from "./premove";
 import Square, { wood, squareProps, castleTarget } from "./Square";
+import PromotionPicker, { usePromotion, isPromotion } from "./PromotionPicker";
 import { supabase } from "./supabase";
 import { LEVELS, think, toMove } from "./engine";
 import { loadBot, saveBot, recordBotGame } from "./saves";
 import "./bots.css";
 
-const pieces = {
-  w: { k: "♔", q: "♕", r: "♖", b: "♗", n: "♘", p: "♙" },
-  b: { k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" }
-};
 const page = { minHeight: "100vh", background: "#111315", color: "white", fontFamily: "Arial, sans-serif", padding: 25 };
 // Resign keeps its own component, so its look is passed in
 const resignStyle = { display: "flex", alignItems: "center", justifyContent: "center", gap: 8, width: "100%", height: 48, padding: 0, background: "#2a3238", border: "1px solid #46525b", borderRadius: 11, fontSize: 15, fontWeight: "bold", boxShadow: "0 3px 0 #0b0d0e" };
@@ -97,7 +94,6 @@ export default function Bots({ onExit, profile }) {
   const [started, setStarted] = useState(saved?.started ?? false);
   const [history, setHistory] = useState(saved?.history ?? []);
   const [selected, setSelected] = useState(null);
-  const [promotion, setPromotion] = useState(null);
   const [resigned, setResigned] = useState(saved?.resigned ?? false);
   const [failed, setFailed] = useState(false);
   const [reviewing, setReviewing] = useState(false);
@@ -109,6 +105,7 @@ export default function Bots({ onExit, profile }) {
   }, [history]);
   const over = resigned || game.isGameOver();
   const myTurn = game.turn() === color;
+  const [promotion, askPromotion, cancelPromotion] = usePromotion(started && !over && myTurn ? game.fen() : "");
   const [gameId, setGameId] = useState(() => saved?.gameId ?? String(Date.now()));
 
   // Keeps History up to date after every move; the same game is only listed once
@@ -134,7 +131,8 @@ export default function Bots({ onExit, profile }) {
     const timer = setTimeout(() => {
       const to = castleTarget(game, premove.from, premove.to);
       const move = game.moves({ square: premove.from, verbose: true }).find(m => m.to === to);
-      if (move) setHistory([...history, premove.from + to + (move.promotion ? "q" : "")]);
+      if (move?.promotion) askPromotion(premove.from, to); // a premove still lets you choose
+      else if (move) setHistory([...history, premove.from + to]);
       setPremove(null);
     }, getSpeed() + 150);
     return () => clearTimeout(timer);
@@ -158,7 +156,7 @@ export default function Bots({ onExit, profile }) {
     setPremove(null);
     setHistory([]);
     setSelected(null);
-    setPromotion(null);
+    cancelPromotion();
     setResigned(false);
     setFailed(false);
   }
@@ -191,7 +189,7 @@ export default function Bots({ onExit, profile }) {
   function play(uci) {
     setHistory([...history, uci]);
     setSelected(null);
-    setPromotion(null);
+    cancelPromotion();
   }
 
   function clickSquare(square) {
@@ -206,7 +204,7 @@ export default function Bots({ onExit, profile }) {
     }
     const to = castleTarget(game, selected, square);
     const move = targets.find(m => m.to === to);
-    if (move?.promotion) setPromotion(selected + square);
+    if (move?.promotion) { askPromotion(selected, to); setSelected(null); }
     else if (move) play(selected + to);
     else setSelected(game.get(square)?.color === color ? square : null);
   }
@@ -217,7 +215,7 @@ export default function Bots({ onExit, profile }) {
     setPremove(null);
     setHistory(history.slice(0, keep));
     setSelected(null);
-    setPromotion(null);
+    cancelPromotion();
     setFailed(false);
   }
 
@@ -243,7 +241,7 @@ export default function Bots({ onExit, profile }) {
       <main style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 50, flexWrap: "wrap", marginTop: 25 }}>
         <div>
           <BotPlayer bot elo={elo} />
-          <div style={{ display: "grid", gridTemplateColumns: `repeat(8, ${size})`, border: "5px solid #262a2d" }}>
+          <div style={{ display: "grid", gridTemplateColumns: `repeat(8, ${size})`, border: "5px solid #262a2d", position: "relative", width: "fit-content" }}>
             {squares.map(({ piece, square, light }, index) => {
               const target = myTurn ? targets.some(m => m.to === square) : !over && premoveTargets(game, selected).includes(square);
               const ghost = !over && premove?.to === square;
@@ -252,7 +250,7 @@ export default function Bots({ onExit, profile }) {
                 <div key={square} className="cg-wrap" {...squareProps(square, clickSquare, !over && piece?.color === color)} style={{
                   width: size, height: size, display: "flex", justifyContent: "center", alignItems: "center",
                   position: "relative", cursor: "pointer", touchAction: "none", userSelect: "none",
-                  background: wood(light, selected === square),
+                  background: wood(light, selected === square || promotion?.from === square || promotion?.to === square),
                   color: piece?.color === "w" ? "#fff" : "#111",
                   textShadow: piece?.color === "w" ? "1px 2px 3px #333" : "none"
                 }}>
@@ -260,6 +258,8 @@ export default function Bots({ onExit, profile }) {
                 </div>
               );
             })}
+            {promotion && <PromotionPicker chess={game} move={promotion} flipped={color === "b"} onCancel={cancelPromotion}
+              onPick={p => play(promotion.from + promotion.to + p)} />}
           </div>
           <BotPlayer profile={profile} elo={profile?.elo} />
         </div>
@@ -276,22 +276,13 @@ export default function Bots({ onExit, profile }) {
             <div className="bp-opening"><OpeningName moves={game.history()} /></div>
             <MoveList moves={game.history()} />
           </div>
-          {promotion && (
-            <div className="bp-promotion">
-              {["q", "r", "b", "n"].map(p => (
-                <button key={p} className="bp-button" aria-label={`Promote to ${p}`} onClick={() => play(promotion + p)}>
-                  {pieces[color][p] + "\uFE0E"}
-                </button>
-              ))}
-            </div>
-          )}
           {over && history.length > 0 && <button className="bp-button bp-primary" onClick={() => setReviewing(true)}>Review game</button>}
           {failed && <button className="bp-button" onClick={() => setFailed(false)}>Try again</button>}
           <div className="bp-actions">
             <button className="bp-button bp-undo" disabled={keep < 0 || resigned} onClick={undo}>
               <Icon d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3" />Undo
             </button>
-            <ResignButton disabled={over} style={resignStyle} onResign={() => { setResigned(true); setPremove(null); setPromotion(null); setSelected(null); }}>
+            <ResignButton disabled={over} style={resignStyle} onResign={() => { setResigned(true); setPremove(null); cancelPromotion(); setSelected(null); }}>
               <Icon d="M5 21V4M5 4h11l-2 4 2 4H5" />Resign
             </ResignButton>
           </div>

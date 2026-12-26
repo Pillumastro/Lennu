@@ -9,6 +9,7 @@ import { useSlide } from "./slide";
 import { loadPractice, savePractice, clearSaves } from "./saves";
 import { clearMarks } from "./marks";
 import Square, { wood, squareProps, castleTarget } from "./Square";
+import PromotionPicker, { usePromotion, isPromotion } from "./PromotionPicker";
 import { supabase } from "./supabase";
 import Online from "./Online";
 import Bots from "./Bots";
@@ -75,6 +76,7 @@ function App() {
   const userId = session?.user?.id;
   const [view, setViewState] = useState(currentView);
   useEffect(() => clearMarks, [view]);
+  const [promotion, askPromotion, cancelPromotion] = usePromotion(view === "board" ? game.fen() : "");
 
   // Makes the browser's back and forward arrows move between pages
   useEffect(() => {
@@ -202,22 +204,28 @@ function App() {
     clearSaves();
   }
 
+  function playMove(from, to, piece) {
+    // Copy with full move history so threefold repetition is detected
+    const nextGame = new Chess();
+    nextGame.loadPgn(game.pgn());
+    nextGame.move({ from, to, promotion: piece });
+    setGame(nextGame);
+    setSelected(null);
+    setMoves([]);
+    cancelPromotion();
+  }
+
   function clickSquare(square) {
+    if (promotion) return;
+    if (selected && isPromotion(game, selected, square)) {
+      askPromotion(selected, square);
+      setSelected(null);
+      setMoves([]);
+      return;
+    }
     if (selected) {
-      // Copy with full move history so threefold repetition is detected
-      const nextGame = new Chess();
-      nextGame.loadPgn(game.pgn());
-
       try {
-        nextGame.move({
-          from: selected,
-          to: castleTarget(game, selected, square),
-          promotion: "q"
-        });
-
-        setGame(nextGame);
-        setSelected(null);
-        setMoves([]);
+        playMove(selected, castleTarget(game, selected, square));
         return;
       } catch {}
     }
@@ -471,13 +479,15 @@ function App() {
           <div style={{
             display: "grid",
             gridTemplateColumns: "repeat(8, min(calc((100vw - 64px) / 8), 11vh, 90px))",
-            border: "5px solid #262a2d"
+            border: "5px solid #262a2d",
+            position: "relative",
+            width: "fit-content"
           }}>
             {board.flatMap((row, r) =>
               row.map((piece, c) => {
                 const square = "abcdefgh"[c] + (8 - r);
                 const light = (r + c) % 2 === 0;
-                const isSelected = selected === square;
+                const isSelected = selected === square || promotion?.from === square || promotion?.to === square;
                 const isMove = moves.includes(square);
 
                 return (
@@ -508,6 +518,8 @@ function App() {
                 );
               })
             )}
+            {promotion && <PromotionPicker chess={game} move={promotion} onCancel={cancelPromotion}
+              onPick={piece => playMove(promotion.from, promotion.to, piece)} />}
           </div>
 
           <div style={{

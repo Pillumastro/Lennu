@@ -8,16 +8,13 @@ import { useMoveSound } from "./sounds";
 import { useSlide } from "./slide";
 import { premoveTargets } from "./premove";
 import Square, { wood, squareProps, castleTarget } from "./Square";
+import PromotionPicker, { usePromotion, isPromotion } from "./PromotionPicker";
 import { supabase } from "./supabase";
 import Avatar from "./Avatar";
 import Flag from "./Flag";
 import TimePicker from "./TimePicker";
 import PlayerProfile from "./PlayerProfile";
 
-const pieces = {
-  w: { k: "♔", q: "♕", r: "♖", b: "♗", n: "♘", p: "♙" },
-  b: { k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" }
-};
 // Difference between the server's clock and this device's clock
 let skew = 0;
 
@@ -133,6 +130,7 @@ export default function Online({ userId, onExit }) {
 
   const [premove, setPremove] = useState(null);
   const playing = game?.status === "active";
+  const [promotion, askPromotion, cancelPromotion] = usePromotion(myTurn ? chess.fen() : "");
 
   // Ticks the clocks and asks the server to end the game when one runs out
   const timed = playing && !!game.turn_started_at;
@@ -187,12 +185,12 @@ export default function Online({ userId, onExit }) {
 
   const [reviewing, setReviewing] = useState(false);
 
-  async function send(from, to) {
+  async function send(from, to, piece) {
     setError("");
     // Show the move right away, before the server has confirmed it
     const next = new Chess();
     if (game.pgn) next.loadPgn(game.pgn);
-    next.move({ from, to, promotion: "q" });
+    next.move({ from, to, promotion: piece });
     const at = Date.now() + skew;
     const ms = color === "w" ? "white_ms" : "black_ms";
     const clock = game.base_seconds && game.turn_started_at ? {
@@ -201,9 +199,10 @@ export default function Online({ userId, onExit }) {
     } : {};
     setGame({ ...game, pgn: next.pgn(), ...clock });
     try {
-      const row = await call({ action: "move", gameId, from, to });
+      const row = await call({ action: "move", gameId, from, to, promotion: piece });
       // The opponent's reply may already have arrived, so never go backwards
-      setGame(old => row.pgn.length < old.pgn.length ? old : row);
+      // (the server's answer always replaces our own guess, even if it is shorter)
+      setGame(old => old.pgn !== next.pgn() && row.pgn.length < old.pgn.length ? old : row);
     } catch (e) {
       setError(e.message);
       // The move was refused: go back to what the server has
@@ -217,11 +216,12 @@ export default function Online({ userId, onExit }) {
     if (!premove || !myTurn) return;
     const to = castleTarget(chess, premove.from, premove.to);
     setPremove(null);
-    if (chess.moves({ square: premove.from, verbose: true }).some(m => m.to === to)) send(premove.from, to);
+    if (isPromotion(chess, premove.from, to)) askPromotion(premove.from, to); // a premove still lets you choose
+    else if (chess.moves({ square: premove.from, verbose: true }).some(m => m.to === to)) send(premove.from, to);
   }, [premove, myTurn]);
 
   async function click(square) {
-    if (!playing) return;
+    if (!playing || promotion) return;
     if (!myTurn) {
       setPremove(null);
       if (!premove && premoveTargets(chess, selected).includes(square)) {
@@ -233,7 +233,8 @@ export default function Online({ userId, onExit }) {
     const to = castleTarget(chess, selected, square);
     if (targets.includes(to)) {
       setSelected(null);
-      send(selected, to);
+      if (isPromotion(chess, selected, to)) askPromotion(selected, to);
+      else send(selected, to);
     } else {
       setSelected(chess.get(square)?.color === color ? square : null);
     }
@@ -265,7 +266,7 @@ export default function Online({ userId, onExit }) {
             <button style={btn} onClick={() => navigator.clipboard.writeText(window.location.href)}>Copy invite link</button>
           )}
           <PlayerBar {...theirs} time={timeLeft(color === "w" ? "b" : "w")} onOpen={setViewing} />
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(8, min(calc((100vw - 64px) / 8), 11vh, 90px))", justifyContent: "center" }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(8, min(calc((100vw - 64px) / 8), 11vh, 90px))", justifyContent: "center", position: "relative", width: "fit-content", margin: "0 auto" }}>
             {cells.map(({ piece, square, light }, index) => {
               const ghost = playing && premove?.to === square;
               const shown = ghost ? chess.get(premove.from) : playing && premove?.from === square ? null : piece;
@@ -274,7 +275,7 @@ export default function Online({ userId, onExit }) {
               <div key={square} className="cg-wrap" {...squareProps(square, click, playing && piece?.color === color)} style={{
                 height: "min(calc((100vw - 64px) / 8), 11vh, 90px)", display: "flex", justifyContent: "center", alignItems: "center",
                 position: "relative", cursor: "pointer", touchAction: "none", userSelect: "none",
-                background: wood(light, selected === square),
+                background: wood(light, selected === square || promotion?.from === square || promotion?.to === square),
                 color: piece?.color === "w" ? "#fff" : "#111",
                 textShadow: piece?.color === "w" ? "1px 2px 3px #333" : "none"
               }}>
@@ -282,6 +283,8 @@ export default function Online({ userId, onExit }) {
               </div>
               );
             })}
+            {promotion && <PromotionPicker chess={chess} move={promotion} flipped={color === "b"} onCancel={cancelPromotion}
+              onPick={p => { cancelPromotion(); send(promotion.from, promotion.to, p); }} />}
           </div>
           <PlayerBar {...mine} time={timeLeft(color)} onOpen={setViewing} />
         </div>

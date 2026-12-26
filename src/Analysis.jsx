@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Chess } from "chess.js";
 import Square, { wood, squareProps } from "./Square";
+import PromotionPicker, { usePromotion, isPromotion } from "./PromotionPicker";
 import { chance } from "./classify";
 import "./review.css";
 
@@ -48,6 +49,7 @@ export default function Analysis({ pgn, color = "w", onClose }) {
   const top = lines[0];
   const flip = color === "b";
   const targets = selected ? game.moves({ square: selected, verbose: true }).map(m => m.to) : [];
+  const [promotion, askPromotion, cancelPromotion] = usePromotion(fen);
   const go = n => { setSelected(null); setPly(Math.max(0, Math.min(line.length, n))); };
 
   function play(move) {
@@ -55,9 +57,12 @@ export default function Analysis({ pgn, color = "w", onClose }) {
     setLine([...line.slice(0, ply), next]);
     setPly(ply + 1);
     setSelected(null);
+    cancelPromotion();
   }
   function click(square) {
-    if (targets.includes(square)) play({ from: selected, to: square, promotion: "q" });
+    if (promotion) return;
+    if (isPromotion(game, selected, square)) { askPromotion(selected, square); setSelected(null); }
+    else if (targets.includes(square)) play({ from: selected, to: square });
     else setSelected(game.get(square)?.color === game.turn() ? square : null);
   }
 
@@ -91,10 +96,12 @@ export default function Analysis({ pgn, color = "w", onClose }) {
             <div className="rv-board">
               {cells.map(({ piece, square, light }, i) => (
                 <div key={square} className="cg-wrap rv-square" {...squareProps(square, click, piece?.color === game.turn())}
-                  style={{ touchAction: "none", background: wood(light, square === selected || square === last?.from || square === last?.to) }}>
+                  style={{ touchAction: "none", background: wood(light, square === selected || square === promotion?.from || square === promotion?.to || square === last?.from || square === last?.to) }}>
                   <Square piece={piece} square={square} index={i} light={light} dot={targets.includes(square)} />
                 </div>
               ))}
+              {promotion && <PromotionPicker chess={game} move={promotion} flipped={flip} onCancel={cancelPromotion}
+                onPick={p => play({ from: promotion.from, to: promotion.to, promotion: p })} />}
             </div>
           </div>
         </section>

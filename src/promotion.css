@@ -1,0 +1,7 @@
+.promo-shade { position: fixed; inset: 0; z-index: 40; }
+.promo { position: absolute; z-index: 41; display: grid; grid-template-rows: repeat(4, 1fr); width: 12.5%; height: 50%; box-sizing: border-box; background: #1c2023; border: 2px solid #81b64c; border-radius: 8px; overflow: hidden; box-shadow: 0 8px 24px #000a; }
+.promo .promo-choice { display: block; min-width: 0; min-height: 0; margin: 0; padding: 2px; border: 0; border-radius: 0; background: #2a3238; cursor: pointer; }
+.promo .promo-choice:hover, .promo .promo-choice:focus-visible { background: #81b64c; outline: none; }
+.promo-choice piece { display: block; width: 100%; height: 100%; background-size: contain; background-position: center; background-repeat: no-repeat; pointer-events: none; }
+.promo-choice piece.white { filter: sepia(0.25); }
+.promo-choice piece.black { filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff9); }

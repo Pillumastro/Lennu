@@ -36,8 +36,6 @@
 /* The "are you sure" question takes the whole row */
 .bp-actions [role="alertdialog"] { grid-column: 1 / -1; width: 100%; margin: 0 !important; text-align: center; }
 .bp-actions:has([role="alertdialog"]) .bp-undo { display: none; }
-.bp-promotion { display: flex; gap: 6px; }
-.bp-promotion .bp-button { font-size: 28px; }
 
 .bp-next { display: flex; flex-direction: column; gap: 10px; padding-top: 12px; border-top: 1px solid #2a3137; }
 .bp-next p { margin: 0; color: #8c99a3; font-size: 12px; font-weight: bold; }
