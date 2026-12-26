@@ -7,13 +7,24 @@ import { premoveTargets } from "./premove";
 import Square, { wood, squareProps, castleTarget } from "./Square";
 import { supabase } from "./supabase";
 import Avatar from "./Avatar";
+import TimePicker from "./TimePicker";
 import PlayerProfile from "./PlayerProfile";
 
 const pieces = {
   w: { k: "♔", q: "♕", r: "♖", b: "♗", n: "♘", p: "♙" },
   b: { k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" }
 };
-function PlayerBar({ player, side, onOpen }) {
+// Difference between the server's clock and this device's clock
+let skew = 0;
+
+function clockText(ms) {
+  const s = Math.ceil(Math.max(0, ms) / 1000);
+  if (s >= 86400) return `${Math.floor(s / 86400)}d ${Math.floor(s % 86400 / 3600)}h`;
+  const two = n => String(n).padStart(2, "0");
+  return (s >= 3600 ? Math.floor(s / 3600) + ":" + two(Math.floor(s % 3600 / 60)) : Math.floor(s / 60)) + ":" + two(s % 60);
+}
+
+function PlayerBar({ player, side, onOpen, time }) {
   return (
     <div style={{ margin: "8px 0" }}>
       <button disabled={!player} onClick={() => onOpen(player)}
@@ -22,6 +33,7 @@ function PlayerBar({ player, side, onOpen }) {
         {player ? `${player.username} (${player.elo})` : "Waiting..."}
         <span style={{ color: "#aaa" }}>{side}</span>
       </button>
+      {time != null && <span style={{ marginLeft: 8, padding: "6px 12px", borderRadius: 6, background: "#343a40", fontSize: 20, fontWeight: "bold" }}>{clockText(time)}</span>}
     </div>
   );
 }
@@ -30,7 +42,10 @@ const btn = { background: "#81b64c", color: "white", border: "none", padding: 12
 
 async function call(body) {
   const { data, error } = await supabase.functions.invoke("chess", { body });
-  if (!error) return data.game;
+  if (!error) {
+    if (data.now) skew = data.now - Date.now();
+    return data.game;
+  }
   const info = await error.context?.json?.().catch(() => null);
   throw new Error(info?.error || error.message);
 }
@@ -84,17 +99,22 @@ export default function Online({ userId, onExit }) {
     };
   }, [gameId]);
 
-  async function createGame() {
+  const [busy, setBusy] = useState(false);
+  async function createGame(time) {
+    setBusy(true);
+    setError("");
     try {
-      const row = await call({ action: "create" });
+      const row = await call({ action: "create", ...time });
       window.history.replaceState(window.history.state, "", "?game=" + row.id);
       setGameId(row.id);
     } catch (e) {
       setError(e.message);
     }
+    setBusy(false);
   }
 
   function leave() {
+    if (game?.status === "waiting" && game.matchmaking) call({ action: "cancel", gameId }).catch(() => {});
     window.history.replaceState(window.history.state, "", window.location.pathname);
     onExit();
   }
@@ -109,6 +129,46 @@ export default function Online({ userId, onExit }) {
 
   const [premove, setPremove] = useState(null);
   const playing = game?.status === "active";
+
+  // Ticks the clocks and asks the server to end the game when one runs out
+  const timed = playing && !!game.turn_started_at;
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    if (!timed) return;
+    const id = setInterval(() => setNow(Date.now()), 200);
+    return () => clearInterval(id);
+  }, [timed]);
+  const timeLeft = c => {
+    if (!game?.base_seconds) return null;
+    const ms = c === "w" ? game.white_ms : game.black_ms;
+    return timed && chess.turn() === c ? ms - Math.max(0, now + skew - Date.parse(game.turn_started_at)) : ms;
+  };
+  const flagged = timed && timeLeft(chess.turn()) <= 0;
+  useEffect(() => {
+    if (!flagged) return;
+    const flag = () => call({ action: "flag", gameId }).then(setGame).catch(() => {});
+    flag();
+    const id = setInterval(flag, 2000);
+    return () => clearInterval(id);
+  }, [flagged, gameId]);
+
+  // While searching for a random opponent, tells the server we are still here
+  const searching = game?.status === "waiting" && game.matchmaking && game.white === userId;
+  useEffect(() => {
+    if (!searching) return;
+    let active = true;
+    const id = setInterval(() => {
+      call({ action: "ping", gameId }).then(row => {
+        if (!active) return;
+        setGame(row);
+        if (row.id !== gameId) {
+          window.history.replaceState(window.history.state, "", "?game=" + row.id);
+          setGameId(row.id);
+        }
+      }).catch(() => {});
+    }, 3000);
+    return () => { active = false; clearInterval(id); };
+  }, [searching, gameId]);
 
   async function send(from, to) {
     setError("");
@@ -157,18 +217,18 @@ export default function Online({ userId, onExit }) {
     <div style={{ minHeight: "100vh", background: "#111315", color: "white", fontFamily: "Arial, sans-serif", padding: 20, textAlign: "center" }}>
       <div style={{ display: "flex", marginBottom: 12 }}><Logo onHome={leave} /></div>
       {error && <p style={{ color: "#f0c674" }}>{error}</p>}
-      {!gameId && <button style={btn} onClick={createGame}>Create game</button>}
+      {!gameId && <TimePicker onStart={createGame} busy={busy} />}
       {game && (
         <>
           <p>
-            {game.status === "waiting" ? "Waiting for your friend..."
+            {game.status === "waiting" ? (game.matchmaking ? "Searching for an opponent..." : "Waiting for your friend...")
               : game.result || (myTurn ? "Your turn" : "Friend's turn")}
             {" "}(you are {color === "w" ? "White" : "Black"})
           </p>
-          {game.status === "waiting" && (
+          {game.status === "waiting" && !game.matchmaking && (
             <button style={btn} onClick={() => navigator.clipboard.writeText(window.location.href)}>Copy invite link</button>
           )}
-          <PlayerBar {...theirs} onOpen={setViewing} />
+          <PlayerBar {...theirs} time={timeLeft(color === "w" ? "b" : "w")} onOpen={setViewing} />
           <div style={{ display: "grid", gridTemplateColumns: "repeat(8, min(calc((100vw - 64px) / 8), 11vh, 90px))", justifyContent: "center" }}>
             {cells.map(({ piece, square, light }, index) => {
               const ghost = playing && premove?.to === square;
@@ -187,7 +247,7 @@ export default function Online({ userId, onExit }) {
               );
             })}
           </div>
-          <PlayerBar {...mine} onOpen={setViewing} />
+          <PlayerBar {...mine} time={timeLeft(color)} onOpen={setViewing} />
         </>
       )}
       {viewing && <PlayerProfile player={viewing} onClose={() => setViewing(null)} />}
