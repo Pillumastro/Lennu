@@ -2,7 +2,7 @@ import { Chess } from "chess.js";
 
 export const KINDS = {
   Brilliant: ["!!", "#1fc9c0"], Great: ["!", "#4c9be8"], Best: ["★", "#5fa832"], Excellent: ["✓", "#81b64c"],
-  Good: ["•", "#7d9b76"], Inaccuracy: ["?!", "#d9b323"], Mistake: ["?", "#e8893a"], Blunder: ["??", "#e0433d"]
+  Good: ["✓", "#7d9b76"], Inaccuracy: ["?!", "#d9b323"], Mistake: ["?", "#e8893a"], Blunder: ["??", "#e0433d"]
 };
 const VALUE = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 };
 

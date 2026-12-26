@@ -45,3 +45,5 @@
 .rv table, .rv th, .rv td { color: #dee2e6; }
 body:has(.rv) { margin: 0; background: #111315; }
 @media (max-width: 700px) { .rv aside { display: flex; flex-direction: column; max-width: 560px; flex-basis: 100%; } .rv-nav { order: -1; margin-top: 0; } }
+.rv-badge svg { width: 100%; height: 100%; fill: none; stroke: #fff; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.rv-badge svg .solid { fill: #fff; stroke-width: 1; }

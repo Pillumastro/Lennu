@@ -63,7 +63,21 @@ function Arrow({ move, flip }) {
   );
 }
 
-const Badge = ({ kind }) => <span className="rv-badge" title={kind} style={{ background: KINDS[kind][1] }}>{KINDS[kind][0]}</span>;
+// Symbols drawn as shapes so they stay bold and sharp at any size, on a 20x20 grid
+const bang = x => <g key={x}><path d={`M${x} 4.6V11.4`} /><path d={`M${x} 15.4v.01`} /></g>;
+const query = x => <g key={x}><path d={`M${x - 2.6} 6.8C${x - 2.4} 3.6 ${x + 2.8} 3.6 ${x + 2.8} 7C${x + 2.8} 9.2 ${x} 9.2 ${x} 11.8`} /><path d={`M${x} 15.4v.01`} /></g>;
+const tick = <path d="M5 10.4l3.4 3.4L15 6.8" />;
+const SYMBOLS = {
+  Brilliant: [bang(7.3), bang(12.7)], Great: bang(10),
+  Best: <path className="solid" d="M10 3.2l2 4.4 4.8.5-3.6 3.2 1 4.8L10 13.6l-4.2 2.5 1-4.8-3.6-3.2 4.8-.5z" />,
+  Excellent: tick, Good: tick, Inaccuracy: [query(7.6), bang(14.4)], Mistake: query(10), Blunder: [query(6), query(14)]
+};
+
+const Badge = ({ kind }) => (
+  <span className="rv-badge" title={kind} style={{ background: KINDS[kind][1] }}>
+    <svg viewBox="0 0 20 20" aria-hidden="true">{SYMBOLS[kind]}</svg>
+  </span>
+);
 
 export default function Review({ pgn, color = "w", onClose }) {
   const { moves, fens, ended } = useMemo(() => {
