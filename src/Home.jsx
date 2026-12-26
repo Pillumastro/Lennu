@@ -32,7 +32,8 @@ const css = `
 .dash .me { position: fixed; left: 8px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); width: 164px; box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 8px; border: 1px solid #333a3f; border-radius: 10px; background: #22272b; color: white; text-align: left; cursor: pointer; z-index: 5; }
 .me > span:last-child { min-width: 0; }
 .me b, .me small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
-.me small { color: #81b64c; }
+.me small { color: #81b64c; display: flex; align-items: center; gap: 4px; }
+.me small img { margin: 0 !important; flex-shrink: 0; }
 .go { border: 0; border-radius: 8px; padding: 14px; font-size: 17px; font-weight: bold; color: white; background: #81b64c; cursor: pointer; }
 .dash button:disabled { opacity: 0.45; cursor: default; }
 .resume { position: fixed; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); width: 250px; max-width: calc(100vw - 24px); background: #22272b; border: 1px solid #333a3f; border-radius: 10px; font-size: 14px; z-index: 6; }
