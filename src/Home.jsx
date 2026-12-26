@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { supabase } from "./supabase";
+import Logo from "./Logo";
 import Avatar from "./Avatar";
 import PlayerProfile from "./PlayerProfile";
 
@@ -77,7 +78,10 @@ export function Records({ userId, view, onBack }) {
   return (
     <div style={page}>
       <div style={box}>
-        <button style={link} onClick={onBack}>Back to menu</button>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+          <Logo onHome={onBack} />
+          <button style={link} onClick={onBack}>Back to menu</button>
+        </div>
         <h2>{view === "stats" ? "Stats" : "Game history"}</h2>
         {error && <p style={{ color: "#f0c674" }}>Could not load games: {error}</p>}
         {!games && !error && <p>Loading...</p>}
