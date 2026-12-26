@@ -7,6 +7,7 @@ import { premoveTargets } from "./premove";
 import Square, { wood, squareProps, castleTarget } from "./Square";
 import { supabase } from "./supabase";
 import Avatar from "./Avatar";
+import Flag from "./Flag";
 import TimePicker from "./TimePicker";
 import PlayerProfile from "./PlayerProfile";
 
@@ -31,6 +32,7 @@ function PlayerBar({ player, side, onOpen, time }) {
         style={{ background: "none", border: "none", color: "white", fontSize: 16, cursor: player ? "pointer" : "default", display: "inline-flex", alignItems: "center", gap: 10 }}>
         <Avatar profile={player} size={40} />
         {player ? `${player.username} (${player.elo})` : side ? "Waiting..." : "Opponent"}
+        <Flag code={player?.country} />
         <span style={{ color: "#aaa" }}>{side}</span>
       </button>
       {time != null && <span style={{ marginLeft: 8, padding: "6px 12px", borderRadius: 6, background: "#343a40", fontSize: 20, fontWeight: "bold" }}>{clockText(time)}</span>}

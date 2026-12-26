@@ -1,4 +1,5 @@
 import Avatar from "./Avatar";
+import Flag from "./Flag";
 import Logo from "./Logo";
 import PlayerProfile from "./PlayerProfile";
 import { useState, useEffect } from "react";
@@ -127,7 +128,7 @@ export function Menu({ profile, loggedIn, onSelect, onLogout }) {
       {profile && (
         <button className="me" onClick={() => onSelect("profile")}>
           <Avatar profile={profile} size={44} />
-          <span><b>{profile.username}</b><small>{profile.elo} ELO</small></span>
+          <span><b>{profile.username} <Flag code={profile.country} /></b><small>{profile.elo} ELO</small></span>
         </button>
       )}
       {(botOpen || practiceOpen || (loggedIn && open.length > 0)) && (
@@ -170,7 +171,7 @@ export function Menu({ profile, loggedIn, onSelect, onLogout }) {
               const outcome = g.result === "Draw" ? "Draw" : g.result?.startsWith(mine) ? "Win" : "Loss";
               return (
                 <div key={g.id} className="row">
-                  <span>vs <Avatar profile={mine === "White" ? g.b : g.w} size={24} /> {(mine === "White" ? g.b : g.w)?.username ?? "Unknown"}</span>
+                  <span>vs <Avatar profile={mine === "White" ? g.b : g.w} size={24} /> {(mine === "White" ? g.b : g.w)?.username ?? "Unknown"} <Flag code={(mine === "White" ? g.b : g.w)?.country} /></span>
                   <span style={{ color: outcome === "Win" ? "#81b64c" : outcome === "Loss" ? "#e0655f" : "#aaa" }}>{outcome}</span>
                   <span style={{ color: "#aaa" }}>{new Date(g.created_at).toLocaleDateString()}</span>
                 </div>
@@ -238,6 +239,7 @@ export function Records({ userId, view, onBack }) {
                 style={{ ...link, color: "white", fontSize: 18, display: "inline-flex", alignItems: "center", gap: 8 }}>
                 <Avatar profile={r.opponent} size={32} />
                 {r.opponent.username}
+                <Flag code={r.opponent.country} />
               </button>
             ) : "Unknown"}
             <div style={{ color: "#aaa", fontSize: 14, marginTop: 4 }}>You played {r.mine}, started {r.date}</div>

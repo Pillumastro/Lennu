@@ -1,4 +1,5 @@
 import Avatar from "./Avatar";
+import Flag, { CountrySelect } from "./Flag";
 import Logo from "./Logo";
 import ProfileEditor from "./ProfileEditor";
 import { useState } from "react";
@@ -18,6 +19,14 @@ export default function Profile({ profile, onSaved, onBack }) {
 
   const nextChange = profile.username_changed_at && new Date(new Date(profile.username_changed_at).getTime() + 30 * 86400000);
   const locked = nextChange > new Date();
+
+  async function saveCountry(country) {
+    const { data, error } = await supabase.from("profiles")
+      .update({ country: country || null }).eq("id", profile.id).select("*").single();
+    if (error) return setMessage(error.message);
+    onSaved(data);
+    setMessage("Country saved.");
+  }
 
   async function save(e) {
     e.preventDefault();
@@ -42,7 +51,7 @@ export default function Profile({ profile, onSaved, onBack }) {
           <Avatar profile={profile} size={120} />
           <button type="button" style={{ ...button, marginBottom: 12 }} onClick={() => setEditing(true)}>Edit Profile Picture</button>
         </div>
-        <h2>{profile.username}</h2>
+        <h2>{profile.username} <Flag code={profile.country} /></h2>
         <p style={{ color: "#81b64c" }}>{profile.elo} ELO</p>
         {profile.joined_at && <p style={note}>Joined {day(profile.joined_at)}</p>}
 
@@ -51,6 +60,10 @@ export default function Profile({ profile, onSaved, onBack }) {
             pattern="[A-Za-z0-9_]{3,16}" maxLength={16} onChange={e => setName(e.target.value)} />
         </label>
         <p style={note}>{locked ? `You can change your name again on ${day(nextChange)}.` : "You can change your name once every 30 days."}</p>
+
+        <label>Country
+          <CountrySelect value={profile.country ?? ""} onChange={saveCountry} style={{ ...field, marginBottom: 16 }} />
+        </label>
 
         <label>Bio
           <textarea style={{ ...field, resize: "vertical" }} rows={4} maxLength={200} value={bio} onChange={e => setBio(e.target.value)} />

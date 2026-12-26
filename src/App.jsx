@@ -1,4 +1,5 @@
 import Avatar from "./Avatar";
+import Flag, { CountrySelect } from "./Flag";
 import Logo from "./Logo";
 import { useState, useEffect } from "react";
 import { Chess } from "chess.js";
@@ -60,6 +61,7 @@ function App() {
   const [password, setPassword] = useState("");
   const [username, setUsername] = useState("");
   const [skill, setSkill] = useState("beginner");
+  const [country, setCountry] = useState("");
   const [message, setMessage] = useState("");
 
   const [game, setGame] = useState(loadPractice);
@@ -156,7 +158,8 @@ function App() {
         options: {
           data: {
             username: cleanUsername,
-            skill_level: skill
+            skill_level: skill,
+            country
           }
         }
       });
@@ -298,6 +301,9 @@ function App() {
                 required
                 style={inputStyle}
               />
+
+              <label>Country</label>
+              <CountrySelect value={country} onChange={setCountry} style={inputStyle} />
 
               <label>Choose your skill level</label>
               <select
@@ -518,7 +524,7 @@ function App() {
           {profile && (
             <div style={{ marginBottom: 20 }}>
               <Avatar profile={profile} size={72} />
-              <h3>{profile.username}</h3>
+              <h3>{profile.username} <Flag code={profile.country} /></h3>
               <p style={{ color: "#81b64c", fontSize: 24 }}>
                 {profile.elo} ELO
               </p>

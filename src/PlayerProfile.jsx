@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import Avatar from "./Avatar";
+import Flag from "./Flag";
 
 const back = { position: "fixed", inset: 0, background: "#000a", display: "flex", justifyContent: "center", alignItems: "center", padding: 20, zIndex: 10 };
 const card = { background: "#1c2023", color: "white", borderRadius: 14, padding: 28, width: "100%", maxWidth: 320, textAlign: "center", fontFamily: "Arial, sans-serif" };
@@ -16,7 +17,7 @@ export default function PlayerProfile({ player, onClose, onEdit }) {
     <div style={back} onClick={onClose}>
       <div role="dialog" aria-modal="true" style={card} onClick={e => e.stopPropagation()}>
         <Avatar profile={player} size={120} />
-        <h2 style={{ color: "white", margin: "14px 0 4px" }}>{player.username}</h2>
+        <h2 style={{ color: "white", margin: "14px 0 4px" }}>{player.username} <Flag code={player.country} /></h2>
         <p style={{ color: "#81b64c", fontSize: 22 }}>{player.elo} ELO</p>
         {player.bio && <p style={{ color: "#aaa", marginTop: 8 }}>{player.bio}</p>}
         <p style={{ color: "#aaa", marginTop: 8 }}>
