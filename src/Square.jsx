@@ -3,11 +3,11 @@ import { createElement } from "react";
 // Piece art: the openly licensed "cburnett" set, as packaged with chessground (GPL-3.0)
 const PIECE_CSS = "https://cdn.jsdelivr.net/npm/chessground@9.2.1/assets/chessground.cburnett.css";
 const names = { k: "king", q: "queen", r: "rook", b: "bishop", n: "knight", p: "pawn" };
-const grain = "repeating-linear-gradient(93deg, transparent 0 5px, #5a2f0f14 6px 8px, transparent 9px 15px, #fff2 17px, transparent 20px 23px)";
 
 export function wood(light, selected) {
   if (selected) return "#baca44";
-  return `${grain}, ${light ? "#d5ae74" : "#8c5f3b"}`;
+  // "fixed" makes each square show a different part of the grain
+  return `url(/wood-${light ? "light" : "dark"}.jpg) fixed, ${light ? "#d8b47e" : "#8e623e"}`;
 }
 
 // Contents of one square: piece plus the edge coordinates. index is the position on screen.
