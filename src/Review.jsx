@@ -164,8 +164,8 @@ export default function Review({ pgn, color = "w", onClose }) {
   if (flip) cells.reverse();
   const side = c => <div className="rv-side"><i className={c} />{c === "w" ? "White" : "Black"}</div>;
   const move = i => moves[i] ? (
-    <button className="rv-move" aria-current={ply === i + 1 || undefined} onClick={() => go(i + 1)}>
-      {moves[i].san}{kinds[i] && <Badge kind={kinds[i]} />}
+    <button className={`rv-move${kinds[i] === "Blunder" ? " blunder" : ""}`} aria-current={ply === i + 1 || undefined} onClick={() => go(i + 1)}>
+      {moves[i].san}{["Book", "Brilliant", "Great", "Blunder"].includes(kinds[i]) && <Badge kind={kinds[i]} />}
     </button>
   ) : <span />;
 
@@ -218,11 +218,15 @@ export default function Review({ pgn, color = "w", onClose }) {
             <label><input type="checkbox" checked={sound} onChange={e => { setSound(e.target.checked); setOn(e.target.checked); }} /> Sound</label>
             <label><input type="checkbox" checked={arrows} onChange={e => setArrows(e.target.checked)} /> Best move arrow</label>
           </div>
-          <table>
-            <thead><tr><th /><th>White</th><th>Black</th></tr></thead>
-            <tbody>{Object.keys(KINDS).map(k => (
-              <tr key={k}><td><Badge kind={k} />{k}</td>{["w", "b"].map(c => <td key={c}>{kinds.filter((x, i) => x === k && moves[i].color === c).length}</td>)}</tr>
-            ))}</tbody>
+          <table className="rv-summary">
+            <thead><tr><th>White</th><th aria-label="Move type" /><th>Black</th></tr></thead>
+            <tbody>{Object.keys(KINDS).map(k => {
+              const count = c => {
+                const n = kinds.filter((x, i) => x === k && moves[i].color === c).length;
+                return <td className="rv-count" style={n ? { color: KINDS[k][1] } : undefined}>{n}</td>;
+              };
+              return <tr key={k}>{count("w")}<th scope="row"><span><Badge kind={k} />{k}</span></th>{count("b")}</tr>;
+            })}</tbody>
           </table>
         </aside>
       </main>
