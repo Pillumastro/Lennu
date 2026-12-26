@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import { Chess } from "chess.js";
+import { useMoveSound } from "./sounds";
 import Square, { wood, squareProps } from "./Square";
 import { LEVELS, think, toMove } from "./engine";
 
@@ -30,6 +31,7 @@ export default function Bots({ onExit }) {
     history.forEach(h => g.move(toMove(h)));
     return g;
   }, [history]);
+  useMoveSound(game);
 
   const over = resigned || game.isGameOver();
   const myTurn = game.turn() === color;

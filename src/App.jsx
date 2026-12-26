@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { Chess } from "chess.js";
+import { useMoveSound } from "./sounds";
 import Square, { wood, squareProps } from "./Square";
 import { supabase } from "./supabase";
 import Online from "./Online";
@@ -57,6 +58,7 @@ function App() {
   const [game, setGame] = useState(new Chess());
   const [selected, setSelected] = useState(null);
   const [moves, setMoves] = useState([]);
+  useMoveSound(game);
 
   const userId = session?.user?.id;
   const [view, setViewState] = useState(currentView);
