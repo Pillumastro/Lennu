@@ -1,0 +1,201 @@
+import Logo from "./Logo";
+import { useState, useEffect, useMemo } from "react";
+import { Chess } from "chess.js";
+import { useMoveSound } from "./sounds";
+import { premoveTargets } from "./premove";
+import Square, { wood, squareProps, castleTarget } from "./Square";
+import { LEVELS, think, toMove } from "./engine";
+
+const pieces = {
+  w: { k: "♔", q: "♕", r: "♖", b: "♗", n: "♘", p: "♙" },
+  b: { k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" }
+};
+const page = { minHeight: "100vh", background: "#111315", color: "white", fontFamily: "Arial, sans-serif", padding: 25 };
+const panel = { background: "#1c2023", padding: 28, borderRadius: 12, width: 230 };
+const button = { background: "#81b64c", color: "white", border: "none", padding: 13, borderRadius: 7, cursor: "pointer", width: "100%", fontSize: 16, marginTop: 10 };
+const gray = { ...button, background: "#343a40" };
+const field = { display: "block", width: "100%", padding: 13, margin: "8px 0 14px", borderRadius: 7, border: "1px solid #444", background: "#111315", color: "white", fontSize: 16 };
+const off = disabled => (disabled ? { opacity: 0.45, cursor: "default" } : null);
+const size = "min(calc((100vw - 64px) / 8), 11vh, 90px)";
+
+export default function Bots({ onExit }) {
+  const [elo, setElo] = useState(700);
+  const [color, setColor] = useState("w");
+  const [started, setStarted] = useState(false);
+  const [history, setHistory] = useState([]);
+  const [selected, setSelected] = useState(null);
+  const [promotion, setPromotion] = useState(null);
+  const [resigned, setResigned] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  const game = useMemo(() => {
+    const g = new Chess();
+    history.forEach(h => g.move(toMove(h)));
+    return g;
+  }, [history]);
+  const over = resigned || game.isGameOver();
+  const myTurn = game.turn() === color;
+  useMoveSound(game);
+  const [premove, setPremove] = useState(null);
+
+  // Plays the premove once it is your turn, if it is legal by then
+  useEffect(() => {
+    if (!premove || !myTurn || over) return;
+    const timer = setTimeout(() => {
+      const to = castleTarget(game, premove.from, premove.to);
+      const move = game.moves({ square: premove.from, verbose: true }).find(m => m.to === to);
+      if (move) setHistory([...history, premove.from + to + (move.promotion ? "q" : "")]);
+      setPremove(null);
+    }, 150);
+    return () => clearTimeout(timer);
+  }, [premove, myTurn, over, game, history]);
+
+
+  // Asks Stockfish for a move; cleanup cancels it after undo, resign or leaving
+  useEffect(() => {
+    if (!started || over || myTurn || failed) return;
+    // Stockfish answers almost instantly, so wait a natural 1 to 2 seconds
+    const started_at = Date.now(), pause = 1000 + Math.random() * 1000;
+    let wait;
+    const stop = think(history, elo, move => {
+      wait = setTimeout(() => setHistory([...history, move]), Math.max(0, pause - (Date.now() - started_at)));
+    }, () => setFailed(true));
+    return () => { stop(); clearTimeout(wait); };
+  }, [started, over, myTurn, failed, history, elo]);
+
+  function reset() {
+    setPremove(null);
+    setHistory([]);
+    setSelected(null);
+    setPromotion(null);
+    setResigned(false);
+    setFailed(false);
+  }
+
+  if (!started) {
+    return (
+      <div style={page}>
+        <div style={{ ...panel, width: "100%", maxWidth: 380, boxSizing: "border-box", margin: "auto" }}>
+          <Logo onHome={onExit} />
+          <h2>Play Stockfish</h2>
+          <label>Difficulty
+            <select style={field} value={elo} onChange={e => setElo(Number(e.target.value))}>
+              {LEVELS.map(l => <option key={l} value={l}>{l} ELO</option>)}
+            </select>
+          </label>
+          <label>Your colour
+            <select style={field} value={color} onChange={e => setColor(e.target.value)}>
+              <option value="w">White</option>
+              <option value="b">Black</option>
+            </select>
+          </label>
+          <p style={{ color: "#aaa", fontSize: 14 }}>Levels are approximate. Bot games do not change your rating.</p>
+          <button style={button} onClick={() => { reset(); setStarted(true); }}>Start game</button>
+          <button style={gray} onClick={onExit}>Back to menu</button>
+        </div>
+      </div>
+    );
+  }
+
+  const targets = selected ? game.moves({ square: selected, verbose: true }) : [];
+
+  function play(uci) {
+    setHistory([...history, uci]);
+    setSelected(null);
+    setPromotion(null);
+  }
+
+  function clickSquare(square) {
+    if (over || promotion) return;
+    if (!myTurn) {
+      setPremove(null);
+      if (!premove && premoveTargets(game, selected).includes(square)) {
+        setPremove({ from: selected, to: square });
+        setSelected(null);
+      } else setSelected(game.get(square)?.color === color ? square : null);
+      return;
+    }
+    const to = castleTarget(game, selected, square);
+    const move = targets.find(m => m.to === to);
+    if (move?.promotion) setPromotion(selected + square);
+    else if (move) play(selected + to);
+    else setSelected(game.get(square)?.color === color ? square : null);
+  }
+
+  // Undo returns to your previous turn
+  const keep = history.length - (myTurn ? 2 : 1);
+  function undo() {
+    setPremove(null);
+    setHistory(history.slice(0, keep));
+    setSelected(null);
+    setPromotion(null);
+    setFailed(false);
+  }
+
+  const winner = (resigned ? color === "b" : game.turn() === "b") ? "White" : "Black";
+  const status = resigned ? `You resigned. ${winner} wins.`
+    : game.isCheckmate() ? `Checkmate! ${winner} wins.`
+    : game.isStalemate() ? "Draw by stalemate."
+    : game.isInsufficientMaterial() ? "Draw: not enough material."
+    : game.isThreefoldRepetition() ? "Draw by repetition."
+    : game.isDraw() ? "Draw by the 50-move rule."
+    : failed ? "Stockfish could not load."
+    : !myTurn ? "Stockfish is thinking..."
+    : game.isCheck() ? "Check! Your move."
+    : "Your move.";
+
+  const squares = game.board().flatMap((row, r) =>
+    row.map((piece, c) => ({ piece, square: "abcdefgh"[c] + (8 - r), light: (r + c) % 2 === 0 })));
+  if (color === "b") squares.reverse();
+
+  return (
+    <div style={page}>
+      <Logo onHome={onExit} />
+      <main style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 50, flexWrap: "wrap", marginTop: 25 }}>
+        <div>
+          <div style={{ marginBottom: 12, color: "#aaa" }}>Stockfish, {elo} ELO</div>
+          <div style={{ display: "grid", gridTemplateColumns: `repeat(8, ${size})`, border: "5px solid #262a2d" }}>
+            {squares.map(({ piece, square, light }, index) => {
+              const target = myTurn ? targets.some(m => m.to === square) : !over && premoveTargets(game, selected).includes(square);
+              const ghost = !over && premove?.to === square;
+              const shown = ghost ? game.get(premove.from) : !over && premove?.from === square ? null : piece;
+              return (
+                <div key={square} className="cg-wrap" {...squareProps(square, clickSquare, !over && piece?.color === color)} style={{
+                  width: size, height: size, display: "flex", justifyContent: "center", alignItems: "center",
+                  position: "relative", cursor: "pointer", touchAction: "none", userSelect: "none",
+                  background: wood(light, selected === square),
+                  color: piece?.color === "w" ? "#fff" : "#111",
+                  textShadow: piece?.color === "w" ? "1px 2px 3px #333" : "none"
+                }}>
+                  <Square gray={ghost} piece={shown} square={square} index={index} light={light} dot={target} />
+                </div>
+              );
+            })}
+          </div>
+          <div style={{ marginTop: 12, color: "#aaa" }}>You ({color === "w" ? "White" : "Black"})</div>
+        </div>
+
+        <section style={panel}>
+          <h2>Stockfish</h2>
+          <p style={{ color: "#81b64c", fontSize: 24 }}>{elo} ELO</p>
+          <p style={{ color: "#aaa" }}>{status}</p>
+          {promotion && (
+            <div style={{ display: "flex", gap: 6 }}>
+              {["q", "r", "b", "n"].map(p => (
+                <button key={p} aria-label={`Promote to ${p}`} style={{ ...button, fontSize: 28 }} onClick={() => play(promotion + p)}>
+                  {pieces[color][p] + "\uFE0E"}
+                </button>
+              ))}
+            </div>
+          )}
+          {failed && <button style={button} onClick={() => setFailed(false)}>Try again</button>}
+          <button style={button} onClick={reset}>New game</button>
+          <button style={{ ...button, ...off(keep < 0 || resigned) }} disabled={keep < 0 || resigned} onClick={undo}>Undo</button>
+          <button style={{ ...button, ...off(over) }} disabled={over} onClick={() => { setResigned(true); setPremove(null); setPromotion(null); setSelected(null); }}>Resign</button>
+          <button style={gray} onClick={() => { reset(); setStarted(false); }}>Change level or colour</button>
+          <button style={gray} onClick={onExit}>Back to menu</button>
+        </section>
+      </main>
+    </div>
+  );
+}
