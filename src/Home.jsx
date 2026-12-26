@@ -2,6 +2,7 @@ import Avatar from "./Avatar";
 import Flag from "./Flag";
 import Logo from "./Logo";
 import Review from "./Review";
+import NavIcon from "./NavIcon";
 import HistoryBoard from "./HistoryBoard";
 import { loadBotGames } from "./saves";
 import PlayerProfile from "./PlayerProfile";
@@ -22,6 +23,8 @@ const css = `
 .side { width: 180px; flex-shrink: 0; background: #101315; padding: 18px 10px; display: flex; flex-direction: column; gap: 4px; }
 .side b { color: #81b64c; font-size: 26px; padding: 0 10px 14px; }
 .side button { background: none; border: 0; color: #ccc; font-size: 16px; font-weight: bold; text-align: left; padding: 11px 10px; border-radius: 6px; cursor: pointer; }
+.side button { display: flex; align-items: center; gap: 12px; padding-top: 8px; padding-bottom: 8px; }
+.side button:disabled svg { opacity: .4; }
 .side button:hover:enabled { background: #23282c; color: white; }
 .dash main { flex: 1; min-width: 0; padding: 24px; max-width: 1050px; margin: 0 auto; }
 .dash h2, .dash h3 { color: #eee; }
@@ -126,8 +129,8 @@ export function Menu({ profile, loggedIn, onSelect, onLogout }) {
       <style>{css}</style>
       <nav className="side">
         <b>1CHESS</b>
-        {links.map(([to, label, off]) => <button key={to} disabled={off} onClick={() => onSelect(to)}>{label}</button>)}
-        <button onClick={onLogout}>{loggedIn ? "Log out" : "Exit guest"}</button>
+        {links.map(([to, label, off]) => <button key={to} disabled={off} onClick={() => onSelect(to)}><NavIcon name={to} />{label}</button>)}
+        <button onClick={onLogout}><NavIcon name="logout" />{loggedIn ? "Log out" : "Exit guest"}</button>
       </nav>
       {profile && (
         <button className="me" onClick={() => onSelect("profile")}>
