@@ -1,10 +1,13 @@
+import Openings, { OpeningName } from "./Openings";
 import Avatar from "./Avatar";
+import Flag, { CountrySelect } from "./Flag";
 import Logo from "./Logo";
 import { useState, useEffect } from "react";
 import { Chess } from "chess.js";
 import { useMoveSound } from "./sounds";
 import { useSlide } from "./slide";
 import { loadPractice, savePractice, clearSaves } from "./saves";
+import { clearMarks } from "./marks";
 import Square, { wood, squareProps, castleTarget } from "./Square";
 import { supabase } from "./supabase";
 import Online from "./Online";
@@ -59,6 +62,7 @@ function App() {
   const [password, setPassword] = useState("");
   const [username, setUsername] = useState("");
   const [skill, setSkill] = useState("beginner");
+  const [country, setCountry] = useState("");
   const [message, setMessage] = useState("");
 
   const [game, setGame] = useState(loadPractice);
@@ -70,6 +74,7 @@ function App() {
 
   const userId = session?.user?.id;
   const [view, setViewState] = useState(currentView);
+  useEffect(() => clearMarks, [view]);
 
   // Makes the browser's back and forward arrows move between pages
   useEffect(() => {
@@ -154,7 +159,8 @@ function App() {
         options: {
           data: {
             username: cleanUsername,
-            skill_level: skill
+            skill_level: skill,
+            country
           }
         }
       });
@@ -271,7 +277,7 @@ function App() {
             color: "#81b64c",
             textAlign: "center"
           }}>
-            1CHESS
+<img src="/logo.png" alt="1Chess" style={{ width: 240 }} />
           </h1>
 
           <h2 style={{ textAlign: "center" }}>
@@ -296,6 +302,9 @@ function App() {
                 required
                 style={inputStyle}
               />
+
+              <label>Country</label>
+              <CountrySelect value={country} onChange={setCountry} style={inputStyle} />
 
               <label>Choose your skill level</label>
               <select
@@ -392,15 +401,19 @@ function App() {
   }
 
   if (session && profile && view === "profile") {
-    return <Profile profile={profile} onSaved={setProfile} onBack={() => setView("menu")} />;
+    return <Profile profile={profile} onSaved={setProfile} onSelect={setView} onLogout={logout} />;
   }
 
   if (view === "settings") {
     return <Settings onBack={() => setView("menu")} />;
   }
 
+  if (view === "openings") {
+    return <Openings onBack={() => setView("menu")} />;
+  }
+
   if (view === "bots") {
-    return <Bots onExit={() => setView("menu")} />;
+    return <Bots profile={profile} onExit={() => setView("menu")} />;
   }
 
   if (view !== "board") {
@@ -516,7 +529,7 @@ function App() {
           {profile && (
             <div style={{ marginBottom: 20 }}>
               <Avatar profile={profile} size={72} />
-              <h3>{profile.username}</h3>
+              <h3>{profile.username} <Flag code={profile.country} /></h3>
               <p style={{ color: "#81b64c", fontSize: 24 }}>
                 {profile.elo} ELO
               </p>
@@ -535,6 +548,8 @@ function App() {
               ? "Check!"
               : `${game.turn() === "w" ? "White" : "Black"} to move`}
           </p>
+
+          <OpeningName moves={game.history()} />
 
           <button onClick={resetGame} style={buttonStyle}>
             New game
