@@ -69,6 +69,7 @@ const bang = x => <g key={x}><path d={`M${x} 4.6V11.4`} /><path d={`M${x} 15.4v.
 const query = x => <g key={x}><path d={`M${x - 2.6} 6.8C${x - 2.4} 3.6 ${x + 2.8} 3.6 ${x + 2.8} 7C${x + 2.8} 9.2 ${x} 9.2 ${x} 11.8`} /><path d={`M${x} 15.4v.01`} /></g>;
 const tick = <path d="M5 10.4l3.4 3.4L15 6.8" />;
 const SYMBOLS = {
+  Book: <path d="M10 5.500C8 4 5.500 4 4 4.800V15c1.500-.8 4-.8 6 .7 2-1.500 4.500-1.500 6-.7V4.800C14.500 4 12 4 10 5.500zM10 5.500v10" />,
   Brilliant: [bang(7.3), bang(12.7)], Great: bang(10),
   Best: <path className="solid" d="M10 3.2l2 4.4 4.8.5-3.6 3.2 1 4.8L10 13.6l-4.2 2.5 1-4.8-3.6-3.2 4.8-.5z" />,
   Excellent: tick, Good: tick, Inaccuracy: [query(7.6), bang(14.4)], Mistake: query(10), Blunder: [query(6), query(14)]
@@ -79,6 +80,28 @@ const Badge = ({ kind }) => (
     <svg viewBox="0 0 20 20" aria-hidden="true">{SYMBOLS[kind]}</svg>
   </span>
 );
+
+// How many moves from the start are known opening theory
+function useBookLength(moves) {
+  const [length, setLength] = useState(0);
+  useEffect(() => {
+    let active = true;
+    fetch("/openings.json").then(r => r.json()).then(data => {
+      const lines = new Set(), positions = new Set();
+      for (const [, , line, position] of data) {
+        positions.add(position);
+        const parts = line.split(" ");
+        parts.forEach((_, i) => lines.add(parts.slice(0, i + 1).join(" ")));
+      }
+      let n = 0;
+      while (n < moves.length && (lines.has(moves.slice(0, n + 1).map(m => m.san).join(" "))
+        || positions.has(moves[n].after.split(" ").slice(0, 4).join(" ")))) n++;
+      if (active) setLength(n);
+    }).catch(e => console.error("Opening book:", e));
+    return () => { active = false; };
+  }, [moves]);
+  return length;
+}
 
 export default function Review({ pgn, color = "w", onClose }) {
   const { moves, fens, ended } = useMemo(() => {
@@ -125,9 +148,10 @@ export default function Review({ pgn, color = "w", onClose }) {
     else box.scrollTop += row.getBoundingClientRect().top - box.getBoundingClientRect().top - box.clientHeight / 2;
   }, [ply]);
 
-  const kinds = moves.map((m, i) => classify(m, evals[i], evals[i + 1]));
+  const book = useBookLength(moves);
+  const kinds = moves.map((m, i) => i < book ? "Book" : classify(m, evals[i], evals[i + 1]));
   const played = moves[ply - 1], kind = kinds[ply - 1];
-  const canImprove = played && evals[ply - 1] && played.lan !== evals[ply - 1].best;
+  const canImprove = played && kind !== "Book" && evals[ply - 1] && played.lan !== evals[ply - 1].best;
   const comparing = better && canImprove;
   const shown = comparing ? ply - 1 : ply;
   const current = evals[shown];
@@ -177,7 +201,7 @@ export default function Review({ pgn, color = "w", onClose }) {
           </div>
           <OpeningName moves={moves.slice(0, ply).map(m => m.san)} />
           <div className="rv-card">
-            <strong>{played ? `${played.san}${kind ? ` is ${kind === "Best" ? "the best move" : kind === "Inaccuracy" ? "an inaccuracy" : kind === "Excellent" ? "excellent" : kind === "Good" || kind === "Great" ? `a ${kind.toLowerCase()} move` : `a ${kind.toLowerCase()}`}` : ""}` : "Starting position"}</strong>
+            <strong>{played ? `${played.san}${kind ? ` is ${kind === "Book" ? "a book move" : kind === "Best" ? "the best move" : kind === "Inaccuracy" ? "an inaccuracy" : kind === "Excellent" ? "excellent" : kind === "Good" || kind === "Great" ? `a ${kind.toLowerCase()} move` : `a ${kind.toLowerCase()}`}` : ""}` : "Starting position"}</strong>
             <p>{comparing ? `Better was ${san(shown)}.` : san(ply) ? `Arrow: ${new Chess(fens[ply]).turn() === "w" ? "White" : "Black"}’s best ${played ? "reply" : "move"}, ${san(ply)}.` : current ? "The game is over." : "Waiting for Stockfish."}</p>
             {canImprove && <button onClick={() => setBetter(!better)}>{comparing ? "Back to the game move" : `Show better move (${san(ply - 1)})`}</button>}
           </div>
