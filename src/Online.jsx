@@ -274,7 +274,7 @@ export default function Online({ userId, onExit }) {
       )}
       {playing && <div><ResignButton style={{ marginTop: 16, minWidth: 160 }} onResign={resign} /></div>}
       {game?.status === "finished" && game.pgn && <div><button style={btn} onClick={() => setReviewing(true)}>Review game</button></div>}
-      {viewing && <PlayerProfile player={viewing} onClose={() => setViewing(null)} />}
+      {viewing && <PlayerProfile player={viewing} noGames={playing} onClose={() => setViewing(null)} />}
       <button style={{ ...btn, background: "#343a40", marginTop: 20 }} onClick={leave}>Back</button>
     </div>
   );

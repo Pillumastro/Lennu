@@ -1,17 +1,45 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { supabase } from "./supabase";
+import Review from "./Review";
 import Avatar from "./Avatar";
 import Flag from "./Flag";
 
 const back = { position: "fixed", inset: 0, background: "#000a", display: "flex", justifyContent: "center", alignItems: "center", padding: 20, zIndex: 10 };
-const card = { background: "#1c2023", color: "white", borderRadius: 14, padding: 28, width: "100%", maxWidth: 320, textAlign: "center", fontFamily: "Arial, sans-serif" };
+const card = { background: "#1c2023", color: "white", borderRadius: 14, padding: 28, width: "100%", maxWidth: 320, maxHeight: "90vh", overflowY: "auto", boxSizing: "border-box", textAlign: "center", fontFamily: "Arial, sans-serif" };
 
 // Public profile of one player
-export default function PlayerProfile({ player, onClose, onEdit }) {
+export default function PlayerProfile({ player, onClose, onEdit, noGames }) {
+  const [games, setGames] = useState(null);
+  const [limit, setLimit] = useState(10);
+  const [review, setReview] = useState(null);
+
   useEffect(() => {
-    const onKey = e => e.key === "Escape" && onClose();
+    if (noGames) return;
+    let active = true;
+    supabase.from("games")
+      .select("id, white, result, pgn, created_at, w:profiles!games_white_fkey(username), b:profiles!games_black_fkey(username)")
+      .eq("status", "finished")
+      .or(`white.eq.${player.id},black.eq.${player.id}`)
+      .order("created_at", { ascending: false })
+      .limit(limit)
+      .then(({ data, error }) => {
+        if (error) console.error("Player games:", error.message);
+        if (active) setGames(data ?? []);
+      });
+    return () => { active = false; };
+  }, [player.id, limit, noGames]);
+
+  useEffect(() => {
+    const onKey = e => e.key === "Escape" && (review ? setReview(null) : onClose());
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, [onClose, review]);
+
+  if (review) return (
+    <div style={{ position: "fixed", inset: 0, overflow: "auto", zIndex: 20 }}>
+      <Review pgn={review.pgn} color={review.white === player.id ? "w" : "b"} onClose={() => setReview(null)} />
+    </div>
+  );
 
   return (
     <div style={back} onClick={onClose}>
@@ -23,6 +51,20 @@ export default function PlayerProfile({ player, onClose, onEdit }) {
         <p style={{ color: "#aaa", marginTop: 8 }}>
           {player.wins ?? 0} wins · {player.losses ?? 0} losses · {player.draws ?? 0} draws
         </p>
+        {!noGames && (
+          <div style={{ marginTop: 16 }}>
+            <b>Recent games</b>
+            {!games && <p>Loading...</p>}
+            {games?.length === 0 && <p style={{ color: "#aaa" }}>No games to show.</p>}
+            {games?.map(g => (
+              <button key={g.id} disabled={!g.pgn} onClick={() => setReview(g)}
+                style={{ display: "block", width: "100%", marginTop: 6, padding: 10, border: "none", borderRadius: 7, background: "#343a40", color: "white", textAlign: "left", cursor: "pointer" }}>
+                {(g.white === player.id ? g.b : g.w)?.username ?? "Unknown"} · {g.result} · {new Date(g.created_at).toLocaleDateString()}
+              </button>
+            ))}
+            {games?.length === limit && <button onClick={() => setLimit(limit + 10)} style={{ marginTop: 8, background: "none", border: "none", color: "#81b64c", cursor: "pointer" }}>Load more</button>}
+          </div>
+        )}
         {onEdit && (
           <button onClick={onEdit} style={{ display: "block", width: "100%", marginTop: 18, background: "#81b64c", color: "white", border: "none", borderRadius: 7, padding: 12, cursor: "pointer", fontSize: 16 }}>
             Edit Profile Picture

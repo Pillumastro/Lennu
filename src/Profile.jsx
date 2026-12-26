@@ -1,8 +1,13 @@
 import Avatar from "./Avatar";
 import Flag, { CountrySelect } from "./Flag";
 import Logo from "./Logo";
+import SideBar from "./SideBar";
+import Review from "./Review";
+import PlayerProfile from "./PlayerProfile";
+import { css } from "./Home";
+import { loadBotGames } from "./saves";
 import ProfileEditor from "./ProfileEditor";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { supabase } from "./supabase";
 
 const field = { display: "block", width: "100%", boxSizing: "border-box", padding: 13, margin: "8px 0 6px", borderRadius: 7, border: "1px solid #444", background: "#111315", color: "white", fontSize: 16, fontFamily: "inherit" };
@@ -10,7 +15,7 @@ const button = { background: "#81b64c", color: "white", border: "none", padding:
 const note = { color: "#aaa", fontSize: 14, margin: "0 0 16px" };
 const day = date => new Date(date).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
 
-export default function Profile({ profile, onSaved, onBack }) {
+function ProfileForm({ profile, onSaved, onBack }) {
   const [name, setName] = useState(profile.username);
   const [bio, setBio] = useState(profile.bio ?? "");
   const [message, setMessage] = useState("");
@@ -72,8 +77,123 @@ export default function Profile({ profile, onSaved, onBack }) {
 
         <button style={button} disabled={saving}>{saving ? "Saving..." : "Save profile"}</button>
         {message && <p style={{ color: "#f0c674" }}>{message}</p>}
-        <button type="button" style={{ ...button, background: "#343a40" }} onClick={onBack}>Back to menu</button>
+        <button type="button" style={{ ...button, background: "#343a40" }} onClick={onBack}>Back to profile</button>
       </form>
+    </div>
+  );
+}
+
+const tabCss = `
+.pbox { background: #22272b; border-radius: 10px; padding: 16px; margin-bottom: 12px; }
+.phead { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+.phead h1 { margin: 0; font-size: 28px; color: #eee; overflow-wrap: anywhere; }
+.phead > div { flex: 1; min-width: 160px; }
+.pbtn { border: 0; border-radius: 7px; padding: 11px 14px; font-weight: bold; color: white; background: #343a40; cursor: pointer; }
+.ptabs { display: flex; border-bottom: 1px solid #333a3f; margin-bottom: 12px; overflow-x: auto; }
+.ptabs button { background: none; border: 0; border-bottom: 3px solid transparent; color: #eee; font-weight: bold; padding: 12px; cursor: pointer; flex-shrink: 0; }
+.ptabs button[aria-pressed="true"] { border-color: #81b64c; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin-bottom: 12px; }
+.stats .pbox { margin: 0; }
+.stats b { display: block; font-size: 26px; }
+.game { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; min-height: 48px; border-top: 1px solid #333a3f; }
+`;
+const TABS = ["Overview", "Games", "Achievements", "Clubs"];
+const PAGE = 1000; // Supabase returns at most this many rows per request
+
+export default function Profile({ profile, onSaved, onSelect, onLogout }) {
+  const [tab, setTab] = useState("Overview");
+  const [mode, setMode] = useState("");
+  const [games, setGames] = useState(null);
+  const [error, setError] = useState("");
+  const [shown, setShown] = useState(20);
+  const [review, setReview] = useState(null);
+  const [player, setPlayer] = useState(null);
+  const id = profile.id;
+
+  useEffect(() => {
+    let active = true;
+    async function load() {
+      const all = [];
+      for (let from = 0; ; from += PAGE) {
+        const { data, error } = await supabase.from("games")
+          .select("id, white, status, result, pgn, created_at, w:profiles!games_white_fkey(*), b:profiles!games_black_fkey(*)")
+          .in("status", ["finished", "active"])
+          .or(`white.eq.${id},black.eq.${id}`)
+          .order("created_at", { ascending: false })
+          .range(from, from + PAGE - 1);
+        if (!active) return;
+        if (error) return setError(error.message);
+        all.push(...data);
+        if (data.length < PAGE) return setGames(all);
+      }
+    }
+    load();
+    return () => { active = false; };
+  }, [id]);
+
+  const close = () => setMode("");
+  if (mode === "picture") return <ProfileEditor profile={profile} onSaved={onSaved} onClose={close} />;
+  if (mode === "form") return <ProfileForm profile={profile} onSaved={onSaved} onBack={close} />;
+  if (review) return <Review pgn={review.pgn} color={review.color} onClose={() => setReview(null)} />;
+
+  const outcome = (result, side) => result === "1/2-1/2" || result === "Draw" ? "Draw"
+    : (side === "White" ? result === "1-0" : result === "0-1") || result?.startsWith(side) ? "Win" : "Loss";
+  const online = (games ?? []).map(g => {
+    const side = g.white === id ? "White" : "Black";
+    return { id: g.id, pgn: g.pgn, color: side[0].toLowerCase(), time: Date.parse(g.created_at),
+      opponent: side === "White" ? g.b : g.w, outcome: g.status === "finished" ? outcome(g.result, side) : "Unfinished" };
+  });
+  const bots = loadBotGames(id).map(g => ({ id: "bot-" + g.id, pgn: g.pgn, color: g.color, time: new Date(g.date).getTime(),
+    bot: g.elo, outcome: g.result === "*" ? "Unfinished" : outcome(g.result, g.color === "w" ? "White" : "Black") }));
+  const all = [...online, ...bots].sort((a, b) => b.time - a.time);
+  const done = online.filter(g => g.outcome !== "Unfinished");
+  const count = o => done.filter(g => g.outcome === o).length;
+
+  const row = g => (
+    <div key={g.id} className="game" style={{ cursor: g.pgn && g.outcome !== "Unfinished" ? "pointer" : "default" }}
+      onClick={() => g.pgn && g.outcome !== "Unfinished" && setReview(g)}>
+      <span>vs {g.opponent ? <button className="pbtn" onClick={e => { e.stopPropagation(); setPlayer(g.opponent); }}><Avatar profile={g.opponent} size={24} /> {g.opponent.username}</button> : g.bot ? `Stockfish, ${g.bot}` : "Unknown"}</span>
+      <span style={{ color: g.outcome === "Win" ? "#81b64c" : g.outcome === "Loss" ? "#e0655f" : "#aaa" }}>{g.outcome}</span>
+      <span style={{ color: "#aaa" }}>{new Date(g.time).toLocaleDateString()}</span>
+      <button className="pbtn" disabled={!g.pgn || g.outcome === "Unfinished"} onClick={() => setReview(g)}>Review</button>
+    </div>
+  );
+  const list = (rows, empty) => error ? <p>Could not load games: {error}</p> : !games ? <p>Loading...</p> : rows.length ? rows.map(row) : <p>{empty}</p>;
+
+  return (
+    <div className="dash">
+      <style>{css + tabCss}</style>
+      <SideBar profile={profile} loggedIn active="profile" onSelect={onSelect} onLogout={onLogout} />
+      <main>
+        <header className="pbox phead">
+          <Avatar profile={profile} size={104} />
+          <div>
+            <h1>{profile.username} <Flag code={profile.country} /></h1>
+            <b style={{ color: "#81b64c", fontSize: 22 }}>{profile.elo} ELO</b>
+            {profile.joined_at && <p>Joined {day(profile.joined_at)}</p>}
+            {profile.bio && <p>{profile.bio}</p>}
+          </div>
+          <button className="pbtn" onClick={() => setMode("picture")}>Edit picture</button>
+          <button className="pbtn" onClick={() => setMode("form")}>Edit profile</button>
+        </header>
+        <div className="ptabs">{TABS.map(t => <button key={t} aria-pressed={tab === t} onClick={() => setTab(t)}>{t}</button>)}</div>
+
+        {tab === "Overview" && <>
+          <div className="stats">
+            {[["Current ELO", profile.elo], ["Online games", done.length], ["Wins", count("Win")], ["Losses", count("Loss")], ["Draws", count("Draw")],
+              ["Win rate", done.length ? Math.round(100 * count("Win") / done.length) + "%" : "—"]].map(([label, value], i) =>
+              <div key={label} className="pbox">{label}<b>{i && !games ? "—" : value}</b></div>)}
+          </div>
+          <div className="pbox"><h3>Latest 10 games</h3>{list(all.slice(0, 10), "No games yet.")}</div>
+        </>}
+        {tab === "Games" && <div className="pbox">
+          {list(all.slice(0, shown), "No games yet.")}
+          {shown < all.length && <button className="pbtn" onClick={() => setShown(shown + 20)}>Load more games</button>}
+        </div>}
+        {tab === "Achievements" && <div className="pbox">Achievements aren't available yet.</div>}
+        {tab === "Clubs" && <div className="pbox">Clubs aren't available yet.</div>}
+        {player && <PlayerProfile player={player} onClose={() => setPlayer(null)} />}
+      </main>
     </div>
   );
 }
