@@ -69,7 +69,7 @@ const bang = x => <g key={x}><path d={`M${x} 4.6V11.4`} /><path d={`M${x} 15.4v.
 const query = x => <g key={x}><path d={`M${x - 2.6} 6.8C${x - 2.4} 3.6 ${x + 2.8} 3.6 ${x + 2.8} 7C${x + 2.8} 9.2 ${x} 9.2 ${x} 11.8`} /><path d={`M${x} 15.4v.01`} /></g>;
 const tick = <path d="M5 10.4l3.4 3.4L15 6.8" />;
 const SYMBOLS = {
-  Book: <path d="M10 5.500C8 4 5.500 4 4 4.800V15c1.500-.8 4-.8 6 .7 2-1.500 4.500-1.500 6-.7V4.800C14.500 4 12 4 10 5.500zM10 5.500v10" />,
+  Book: <path className="solid" d="M9.3 6.2C7.7 4.8 5.6 4.5 3.5 5v9.6c2.1-.5 4.2-.2 5.8 1zM10.7 6.2c1.6-1.4 3.7-1.7 5.8-1.2v9.6c-2.1-.5-4.2-.2-5.8 1z" />,
   Brilliant: [bang(7.3), bang(12.7)], Great: bang(10),
   Best: <path className="solid" d="M10 3.2l2 4.4 4.8.5-3.6 3.2 1 4.8L10 13.6l-4.2 2.5 1-4.8-3.6-3.2 4.8-.5z" />,
   Excellent: tick, Good: tick, Inaccuracy: [query(7.6), bang(14.4)], Mistake: query(10), Blunder: [query(6), query(14)]
