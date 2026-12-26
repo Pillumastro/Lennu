@@ -3,10 +3,14 @@ import Logo from "./Logo";
 import { useState, useEffect } from "react";
 import { Chess } from "chess.js";
 import { useMoveSound } from "./sounds";
+import { useSlide } from "./slide";
+import { loadPractice, savePractice, clearSaves } from "./saves";
+import { clearMarks } from "./marks";
 import Square, { wood, squareProps, castleTarget } from "./Square";
 import { supabase } from "./supabase";
 import Online from "./Online";
 import Bots from "./Bots";
+import Settings from "./Settings";
 import Profile from "./Profile";
 import { Menu, Records } from "./Home";
 
@@ -58,13 +62,16 @@ function App() {
   const [skill, setSkill] = useState("beginner");
   const [message, setMessage] = useState("");
 
-  const [game, setGame] = useState(new Chess());
+  const [game, setGame] = useState(loadPractice);
   const [selected, setSelected] = useState(null);
   const [moves, setMoves] = useState([]);
   useMoveSound(game);
+  useSlide(game);
+  useEffect(() => savePractice(game), [game]);
 
   const userId = session?.user?.id;
   const [view, setViewState] = useState(currentView);
+  useEffect(() => clearMarks, [view]);
 
   // Makes the browser's back and forward arrows move between pages
   useEffect(() => {
@@ -188,6 +195,7 @@ function App() {
     setGuest(false);
     setView("menu");
     resetGame();
+    clearSaves();
   }
 
   function clickSquare(square) {
@@ -387,6 +395,10 @@ function App() {
 
   if (session && profile && view === "profile") {
     return <Profile profile={profile} onSaved={setProfile} onBack={() => setView("menu")} />;
+  }
+
+  if (view === "settings") {
+    return <Settings onBack={() => setView("menu")} />;
   }
 
   if (view === "bots") {

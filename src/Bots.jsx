@@ -2,9 +2,11 @@ import Logo from "./Logo";
 import { useState, useEffect, useMemo } from "react";
 import { Chess } from "chess.js";
 import { useMoveSound } from "./sounds";
+import { useSlide } from "./slide";
 import { premoveTargets } from "./premove";
 import Square, { wood, squareProps, castleTarget } from "./Square";
 import { LEVELS, think, toMove } from "./engine";
+import { loadBot, saveBot } from "./saves";
 
 const pieces = {
   w: { k: "♔", q: "♕", r: "♖", b: "♗", n: "♘", p: "♙" },
@@ -19,13 +21,14 @@ const off = disabled => (disabled ? { opacity: 0.45, cursor: "default" } : null)
 const size = "min(calc((100vw - 64px) / 8), 11vh, 90px)";
 
 export default function Bots({ onExit }) {
-  const [elo, setElo] = useState(700);
-  const [color, setColor] = useState("w");
-  const [started, setStarted] = useState(false);
-  const [history, setHistory] = useState([]);
+  const [saved] = useState(loadBot);
+  const [elo, setElo] = useState(saved?.elo ?? 700);
+  const [color, setColor] = useState(saved?.color ?? "w");
+  const [started, setStarted] = useState(saved?.started ?? false);
+  const [history, setHistory] = useState(saved?.history ?? []);
   const [selected, setSelected] = useState(null);
   const [promotion, setPromotion] = useState(null);
-  const [resigned, setResigned] = useState(false);
+  const [resigned, setResigned] = useState(saved?.resigned ?? false);
   const [failed, setFailed] = useState(false);
 
   const game = useMemo(() => {
@@ -36,6 +39,8 @@ export default function Bots({ onExit }) {
   const over = resigned || game.isGameOver();
   const myTurn = game.turn() === color;
   useMoveSound(game);
+  useSlide(game);
+  useEffect(() => saveBot({ elo, color, started, history, resigned }), [elo, color, started, history, resigned]);
   const [premove, setPremove] = useState(null);
 
   // Plays the premove once it is your turn, if it is legal by then

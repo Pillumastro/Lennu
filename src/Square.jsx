@@ -1,4 +1,5 @@
 import { createElement } from "react";
+import { setDragged } from "./slide";
 
 // Piece art: the openly licensed "cburnett" set, as packaged with chessground (GPL-3.0)
 const PIECE_CSS = "https://cdn.jsdelivr.net/npm/chessground@9.2.1/assets/chessground.cburnett.css";
@@ -25,7 +26,9 @@ export default function Square({ piece, square, index, light, dot, gray }) {
           filter: gray ? "grayscale(1) opacity(0.6)" : piece.color === "w" ? "sepia(0.25)" : "brightness(1.15) sepia(0.2)"
         }
       })}
-      {dot && <span style={{ position: "absolute", top: "36%", left: "36%", width: "28%", height: "28%", borderRadius: "50%", background: "#0006", zIndex: 1, pointerEvents: "none" }} />}
+      {/* A piece that can be captured gets a ring, an empty square gets a dot */}
+      {dot && piece && <span data-hint="capture" style={{ position: "absolute", inset: 0, borderRadius: "50%", border: "5px solid #0007", boxSizing: "border-box", zIndex: 1, pointerEvents: "none" }} />}
+      {dot && !piece && <span style={{ position: "absolute", top: "36%", left: "36%", width: "28%", height: "28%", borderRadius: "50%", background: "#0006", zIndex: 1, pointerEvents: "none" }} />}
       {index % 8 === 0 && <span style={{ ...label, top: 3, left: 3 }}>{square[1]}</span>}
       {index >= 56 && <span style={{ ...label, bottom: 3, right: 3 }}>{square[0]}</span>}
     </>
@@ -41,6 +44,7 @@ export function squareProps(square, click, canDrag) {
     onPointerDown(e) {
       if (e.button !== 0) return;
       e.preventDefault();
+      setDragged(null);
       click(square);
       const piece = e.currentTarget.querySelector("piece");
       if (!canDrag || !piece) return;
@@ -57,7 +61,10 @@ export function squareProps(square, click, canDrag) {
         piece.style.transform = piece.style.position = piece.style.zIndex = "";
         if (up.type !== "pointerup") return;
         const to = document.elementFromPoint(up.clientX, up.clientY)?.closest("[data-square]")?.dataset.square;
-        if (to && to !== square) latest(to);
+        if (to && to !== square) {
+          setDragged(square);
+          latest(to);
+        }
       };
       window.addEventListener("pointermove", move);
       window.addEventListener("pointerup", end);

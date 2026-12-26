@@ -2,6 +2,7 @@ import Logo from "./Logo";
 import { useState, useEffect } from "react";
 import { Chess } from "chess.js";
 import { useMoveSound } from "./sounds";
+import { useSlide } from "./slide";
 import { premoveTargets } from "./premove";
 import Square, { wood, squareProps, castleTarget } from "./Square";
 import { supabase } from "./supabase";
@@ -101,6 +102,7 @@ export default function Online({ userId, onExit }) {
   const chess = new Chess();
   if (game?.pgn) chess.loadPgn(game.pgn);
   useMoveSound(chess);
+  useSlide(chess);
   const color = game?.white === userId ? "w" : "b";
   const myTurn = game?.status === "active" && chess.turn() === color;
   const targets = selected ? chess.moves({ square: selected, verbose: true }).map(m => m.to) : [];
