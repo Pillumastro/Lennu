@@ -5,6 +5,10 @@ const ICONS = {
     <path d="M7 9c4-3 8-2 9 1s-2 4-4 5-1 5-4 4-5-6-1-10zM19 17c3-2 8-1 8 1s-3 8-6 8-1-4-3-5 0-3 1-4z" fill="#81b64c" />
     <path d="M8 8a11 11 0 0 1 9-4" stroke="#fff" strokeOpacity=".6" strokeWidth="2" fill="none" strokeLinecap="round" />
   </>,
+  openings: <>
+    <path d="M3 7c5-3 9-2 13 1v19c-4-3-8-4-13-1z" fill="#81b64c" />
+    <path d="M29 7c-5-3-9-2-13 1v19c4-3 8-4 13-1z" fill="#a8d478" />
+  </>,
   bots: <>
     <path d="M16 9V5" stroke="#b9c8d6" strokeWidth="2.5" />
     <circle cx="16" cy="4.5" r="2.8" fill="#ffc93c" />

@@ -1,3 +1,4 @@
+import { OpeningName } from "./Openings";
 import Logo from "./Logo";
 import BotPlayer from "./BotPlayer";
 import Review from "./Review";
@@ -209,6 +210,7 @@ export default function Bots({ onExit, profile }) {
           <h2>Stockfish</h2>
           <p style={{ color: "#81b64c", fontSize: 24 }}>{elo} ELO</p>
           <p style={{ color: "#aaa" }}>{status}</p>
+          <OpeningName moves={game.history()} />
           {promotion && (
             <div style={{ display: "flex", gap: 6 }}>
               {["q", "r", "b", "n"].map(p => (

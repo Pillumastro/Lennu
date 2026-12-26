@@ -61,7 +61,7 @@ const cards = [
   ["board", "Practice board", "Two players, one screen", "r2q1rk1/ppp2ppp/2np1n2/2b1p1B1/2B1P1b1/2NP1N2/PPP2PPP/R2Q1RK1 w - - 6 8", false]
 ];
 
-function MiniBoard({ fen }) {
+export function MiniBoard({ fen }) {
   return (
     <div className="mini">
       {new Chess(fen).board().flatMap((row, r) => row.map((piece, c) => (
@@ -122,7 +122,7 @@ export function Menu({ profile, loggedIn, onSelect, onLogout }) {
     return () => { active = false; };
   }, [id]);
 
-  const links = [["online", "Play online", !loggedIn], ["bots", "Bots"], ["board", "Practice"],
+  const links = [["online", "Play online", !loggedIn], ["bots", "Bots"], ["board", "Practice"], ["openings", "Openings"],
     ["history", "History", !loggedIn], ["stats", "Stats", !loggedIn], ["profile", "Profile", !profile], ["settings", "Settings"]];
 
   return (

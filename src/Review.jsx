@@ -1,3 +1,4 @@
+import { OpeningName } from "./Openings";
 import { useState, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { Chess } from "chess.js";
 import Square, { wood } from "./Square";
@@ -174,6 +175,7 @@ export default function Review({ pgn, color = "w", onClose }) {
           <div className="rv-status" aria-live="polite">
             {failed ? "Stockfish could not load. Reload the page to try again." : evals.length < fens.length ? <>Analysing position {evals.length + 1} of {fens.length}<progress value={evals.length} max={fens.length} /></> : "Analysis complete"}
           </div>
+          <OpeningName moves={moves.slice(0, ply).map(m => m.san)} />
           <div className="rv-card">
             <strong>{played ? `${played.san}${kind ? ` is ${kind === "Best" ? "the best move" : kind === "Inaccuracy" ? "an inaccuracy" : kind === "Excellent" ? "excellent" : kind === "Good" || kind === "Great" ? `a ${kind.toLowerCase()} move` : `a ${kind.toLowerCase()}`}` : ""}` : "Starting position"}</strong>
             <p>{comparing ? `Better was ${san(shown)}.` : san(ply) ? `Arrow: ${new Chess(fens[ply]).turn() === "w" ? "White" : "Black"}’s best ${played ? "reply" : "move"}, ${san(ply)}.` : current ? "The game is over." : "Waiting for Stockfish."}</p>

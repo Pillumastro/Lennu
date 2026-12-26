@@ -1,3 +1,4 @@
+import { OpeningName } from "./Openings";
 import Logo from "./Logo";
 import Review from "./Review";
 import ResignButton from "./ResignButton";
@@ -243,6 +244,7 @@ export default function Online({ userId, onExit }) {
               : game.result || (myTurn ? "Your turn" : "Friend's turn")}
             {" "}(you are {color === "w" ? "White" : "Black"})
           </p>}
+          <OpeningName moves={chess.history()} />
           {game?.status === "waiting" && !game.matchmaking && (
             <button style={btn} onClick={() => navigator.clipboard.writeText(window.location.href)}>Copy invite link</button>
           )}

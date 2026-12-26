@@ -1,3 +1,4 @@
+import Openings, { OpeningName } from "./Openings";
 import Avatar from "./Avatar";
 import Flag, { CountrySelect } from "./Flag";
 import Logo from "./Logo";
@@ -407,6 +408,10 @@ function App() {
     return <Settings onBack={() => setView("menu")} />;
   }
 
+  if (view === "openings") {
+    return <Openings onBack={() => setView("menu")} />;
+  }
+
   if (view === "bots") {
     return <Bots profile={profile} onExit={() => setView("menu")} />;
   }
@@ -543,6 +548,8 @@ function App() {
               ? "Check!"
               : `${game.turn() === "w" ? "White" : "Black"} to move`}
           </p>
+
+          <OpeningName moves={game.history()} />
 
           <button onClick={resetGame} style={buttonStyle}>
             New game
