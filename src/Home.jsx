@@ -128,7 +128,7 @@ export function Menu({ profile, loggedIn, onSelect, onLogout }) {
       {profile && (
         <button className="me" onClick={() => onSelect("profile")}>
           <Avatar profile={profile} size={44} />
-          <span><b>{profile.username} <Flag code={profile.country} /></b><small>{profile.elo} ELO</small></span>
+          <span><b>{profile.username}</b><small>{profile.elo} ELO <Flag code={profile.country} /></small></span>
         </button>
       )}
       {(botOpen || practiceOpen || (loggedIn && open.length > 0)) && (
