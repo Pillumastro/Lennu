@@ -1,7 +1,10 @@
+import Logo from "./Logo";
 import { useState, useEffect } from "react";
 import { Chess } from "chess.js";
+import { useMoveSound } from "./sounds";
+import { premoveTargets } from "./premove";
+import Square, { wood, squareProps, castleTarget } from "./Square";
 import { supabase } from "./supabase";
-import Logo from "./Logo";
 import Avatar from "./Avatar";
 import PlayerProfile from "./PlayerProfile";
 
@@ -97,22 +100,45 @@ export default function Online({ userId, onExit }) {
 
   const chess = new Chess();
   if (game?.pgn) chess.loadPgn(game.pgn);
+  useMoveSound(chess);
   const color = game?.white === userId ? "w" : "b";
   const myTurn = game?.status === "active" && chess.turn() === color;
   const targets = selected ? chess.moves({ square: selected, verbose: true }).map(m => m.to) : [];
 
+  const [premove, setPremove] = useState(null);
+  const playing = game?.status === "active";
+
+  async function send(from, to) {
+    setError("");
+    try {
+      setGame(await call({ action: "move", gameId, from, to }));
+    } catch (e) {
+      setError(e.message);
+    }
+  }
+
+  // Plays the premove once it is your turn, if it is legal by then
+  useEffect(() => {
+    if (!premove || !myTurn) return;
+    const to = castleTarget(chess, premove.from, premove.to);
+    setPremove(null);
+    if (chess.moves({ square: premove.from, verbose: true }).some(m => m.to === to)) send(premove.from, to);
+  }, [premove, myTurn]);
+
   async function click(square) {
-    if (!myTurn) return;
-    if (targets.includes(square)) {
-      const from = selected;
+    if (!playing) return;
+    if (!myTurn) {
+      setPremove(null);
+      if (!premove && premoveTargets(chess, selected).includes(square)) {
+        setPremove({ from: selected, to: square });
+        setSelected(null);
+      } else setSelected(chess.get(square)?.color === color ? square : null);
+      return;
+    }
+    const to = castleTarget(chess, selected, square);
+    if (targets.includes(to)) {
       setSelected(null);
-      setError("");
-      try {
-        const row = await call({ action: "move", gameId, from, to: square });
-        setGame(row);
-      } catch (e) {
-        setError(e.message);
-      }
+      send(selected, to);
     } else {
       setSelected(chess.get(square)?.color === color ? square : null);
     }
@@ -141,19 +167,23 @@ export default function Online({ userId, onExit }) {
             <button style={btn} onClick={() => navigator.clipboard.writeText(window.location.href)}>Copy invite link</button>
           )}
           <PlayerBar {...theirs} onOpen={setViewing} />
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(8, min(11vw, 68px))", justifyContent: "center" }}>
-            {cells.map(({ piece, square, light }) => (
-              <div key={square} onClick={() => click(square)} style={{
-                height: "min(11vw, 68px)", display: "flex", justifyContent: "center", alignItems: "center",
-                fontSize: "min(8vw, 52px)", cursor: "pointer",
-                background: selected === square ? "#baca44" : light ? "#eeeed2" : "#769656",
-                boxShadow: targets.includes(square) ? "inset 0 0 0 5px #0005" : "none",
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(8, min(calc((100vw - 64px) / 8), 11vh, 90px))", justifyContent: "center" }}>
+            {cells.map(({ piece, square, light }, index) => {
+              const ghost = playing && premove?.to === square;
+              const shown = ghost ? chess.get(premove.from) : playing && premove?.from === square ? null : piece;
+              const dot = myTurn ? targets.includes(square) : playing && premoveTargets(chess, selected).includes(square);
+              return (
+              <div key={square} className="cg-wrap" {...squareProps(square, click, playing && piece?.color === color)} style={{
+                height: "min(calc((100vw - 64px) / 8), 11vh, 90px)", display: "flex", justifyContent: "center", alignItems: "center",
+                position: "relative", cursor: "pointer", touchAction: "none", userSelect: "none",
+                background: wood(light, selected === square),
                 color: piece?.color === "w" ? "#fff" : "#111",
                 textShadow: piece?.color === "w" ? "1px 2px 3px #333" : "none"
               }}>
-                {piece && pieces[piece.color][piece.type] + "\uFE0E"}
+                <Square gray={ghost} piece={shown} square={square} index={index} light={light} dot={dot} />
               </div>
-            ))}
+              );
+            })}
           </div>
           <PlayerBar {...mine} onOpen={setViewing} />
         </>

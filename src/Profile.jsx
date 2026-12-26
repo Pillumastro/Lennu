@@ -1,3 +1,6 @@
+import Avatar from "./Avatar";
+import Logo from "./Logo";
+import ProfileEditor from "./ProfileEditor";
 import { useState } from "react";
 import { supabase } from "./supabase";
 
@@ -11,6 +14,7 @@ export default function Profile({ profile, onSaved, onBack }) {
   const [bio, setBio] = useState(profile.bio ?? "");
   const [message, setMessage] = useState("");
   const [saving, setSaving] = useState(false);
+  const [editing, setEditing] = useState(false);
 
   const nextChange = profile.username_changed_at && new Date(new Date(profile.username_changed_at).getTime() + 30 * 86400000);
   const locked = nextChange > new Date();
@@ -28,9 +32,16 @@ export default function Profile({ profile, onSaved, onBack }) {
     setMessage("Profile saved.");
   }
 
+  if (editing) return <ProfileEditor profile={profile} onSaved={onSaved} onClose={() => setEditing(false)} />;
+
   return (
     <div style={{ minHeight: "100vh", background: "#111315", color: "white", fontFamily: "Arial, sans-serif", padding: 25 }}>
+      <div style={{ maxWidth: 520, margin: "0 auto 12px" }}><Logo onHome={onBack} /></div>
       <form onSubmit={save} style={{ maxWidth: 520, margin: "auto", background: "#1c2023", padding: 28, borderRadius: 12 }}>
+        <div style={{ textAlign: "center" }}>
+          <Avatar profile={profile} size={120} />
+          <button type="button" style={{ ...button, marginBottom: 12 }} onClick={() => setEditing(true)}>Edit Profile Picture</button>
+        </div>
         <h2>{profile.username}</h2>
         <p style={{ color: "#81b64c" }}>{profile.elo} ELO</p>
         {profile.joined_at && <p style={note}>Joined {day(profile.joined_at)}</p>}

@@ -1,11 +1,14 @@
+import Avatar from "./Avatar";
+import Logo from "./Logo";
 import { useState, useEffect } from "react";
 import { Chess } from "chess.js";
+import { useMoveSound } from "./sounds";
+import Square, { wood, squareProps, castleTarget } from "./Square";
 import { supabase } from "./supabase";
-import Logo from "./Logo";
 import Online from "./Online";
+import Bots from "./Bots";
+import Profile from "./Profile";
 import { Menu, Records } from "./Home";
-import Avatar from "./Avatar";
-import ProfileEditor from "./ProfileEditor";
 
 const pieces = {
   w: { k: "♔", q: "♕", r: "♖", b: "♗", n: "♘", p: "♙" },
@@ -58,6 +61,7 @@ function App() {
   const [game, setGame] = useState(new Chess());
   const [selected, setSelected] = useState(null);
   const [moves, setMoves] = useState([]);
+  useMoveSound(game);
 
   const userId = session?.user?.id;
   const [view, setViewState] = useState(currentView);
@@ -195,7 +199,7 @@ function App() {
       try {
         nextGame.move({
           from: selected,
-          to: square,
+          to: castleTarget(game, selected, square),
           promotion: "q"
         });
 
@@ -377,12 +381,16 @@ function App() {
     return <Online userId={userId} onExit={() => setView("menu")} />;
   }
 
-  if (session && view === "avatar" && profile) {
-    return <ProfileEditor profile={profile} onSaved={setProfile} onClose={() => setView("menu")} />;
-  }
-
   if (session && (view === "history" || view === "stats")) {
     return <Records userId={userId} view={view} onBack={() => setView("menu")} />;
+  }
+
+  if (session && profile && view === "profile") {
+    return <Profile profile={profile} onSaved={setProfile} onBack={() => setView("menu")} />;
+  }
+
+  if (view === "bots") {
+    return <Bots onExit={() => setView("menu")} />;
   }
 
   if (view !== "board") {
@@ -439,7 +447,7 @@ function App() {
 
           <div style={{
             display: "grid",
-            gridTemplateColumns: "repeat(8, min(10vw, 68px))",
+            gridTemplateColumns: "repeat(8, min(calc((100vw - 64px) / 8), 11vh, 90px))",
             border: "5px solid #262a2d"
           }}>
             {board.flatMap((row, r) =>
@@ -452,39 +460,27 @@ function App() {
                 return (
                   <div
                     key={square}
-                    onClick={() => clickSquare(square)}
+                    className="cg-wrap"
+                    {...squareProps(square, clickSquare, piece?.color === game.turn())}
                     style={{
-                      background: isSelected
-                        ? "#baca44"
-                        : light ? "#eeeed2" : "#769656",
-                      width: "min(10vw, 68px)",
-                      height: "min(10vw, 68px)",
+                      background: wood(light, isSelected),
+                      width: "min(calc((100vw - 64px) / 8), 11vh, 90px)",
+                      height: "min(calc((100vw - 64px) / 8), 11vh, 90px)",
                       display: "flex",
                       justifyContent: "center",
                       alignItems: "center",
                       fontSize: "min(8vw, 52px)",
                       cursor: "pointer",
                       position: "relative",
+                      touchAction: "none",
+                      userSelect: "none",
                       color: piece?.color === "w" ? "#fff" : "#111",
                       textShadow: piece?.color === "w"
                         ? "1px 2px 3px #333"
                         : "none"
                     }}
                   >
-                    {/* \uFE0E stops phones showing pieces as emoji */}
-                    {piece && pieces[piece.color][piece.type] + "\uFE0E"}
-
-                    {isMove && (
-                      <div style={{
-                        position: "absolute",
-                        width: piece ? "85%" : "25%",
-                        height: piece ? "85%" : "25%",
-                        borderRadius: "50%",
-                        background: piece ? "transparent" : "#0004",
-                        border: piece ? "5px solid #0004" : "none",
-                        pointerEvents: "none"
-                      }} />
-                    )}
+                    <Square piece={piece} square={square} index={r * 8 + c} light={light} dot={isMove} />
                   </div>
                 );
               })

@@ -1,3 +1,4 @@
+import Logo from "./Logo";
 import { useState, useEffect, useMemo } from "react";
 import { Chess } from "chess.js";
 import { useMoveSound } from "./sounds";
@@ -75,7 +76,7 @@ export default function Bots({ onExit }) {
     return (
       <div style={page}>
         <div style={{ ...panel, width: "100%", maxWidth: 380, boxSizing: "border-box", margin: "auto" }}>
-          <h1 style={{ color: "#81b64c" }}>1CHESS</h1>
+          <Logo onHome={onExit} />
           <h2>Play Stockfish</h2>
           <label>Difficulty
             <select style={field} value={elo} onChange={e => setElo(Number(e.target.value))}>
@@ -149,6 +150,7 @@ export default function Bots({ onExit }) {
 
   return (
     <div style={page}>
+      <Logo onHome={onExit} />
       <main style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 50, flexWrap: "wrap", marginTop: 25 }}>
         <div>
           <div style={{ marginBottom: 12, color: "#aaa" }}>Stockfish, {elo} ELO</div>
