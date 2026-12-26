@@ -52,7 +52,7 @@ export default function Online({ userId, onExit }) {
   async function createGame() {
     try {
       const row = await call({ action: "create" });
-      window.history.replaceState(null, "", "?game=" + row.id);
+      window.history.replaceState(window.history.state, "", "?game=" + row.id);
       setGameId(row.id);
     } catch (e) {
       setError(e.message);
@@ -60,7 +60,7 @@ export default function Online({ userId, onExit }) {
   }
 
   function leave() {
-    window.history.replaceState(null, "", window.location.pathname);
+    window.history.replaceState(window.history.state, "", window.location.pathname);
     onExit();
   }
 

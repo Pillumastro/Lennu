@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { Chess } from "chess.js";
 import { supabase } from "./supabase";
 import Online from "./Online";
+import { Menu, Records } from "./Home";
 
 const pieces = {
   w: { k: "♔", q: "♕", r: "♖", b: "♗", n: "♘", p: "♙" },
@@ -33,6 +34,11 @@ const buttonStyle = {
   fontSize: 16
 };
 
+function currentView() {
+  if (window.history.state?.view) return window.history.state.view;
+  return new URLSearchParams(window.location.search).has("game") ? "online" : "menu";
+}
+
 function App() {
   const [session, setSession] = useState(null);
   const [profile, setProfile] = useState(null);
@@ -51,8 +57,22 @@ function App() {
   const [moves, setMoves] = useState([]);
 
   const userId = session?.user?.id;
-  const [online, setOnline] = useState(() =>
-    new URLSearchParams(window.location.search).has("game"));
+  const [view, setViewState] = useState(currentView);
+
+  // Makes the browser's back and forward arrows move between pages
+  useEffect(() => {
+    const onPop = () => setViewState(currentView());
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+
+  function setView(next) {
+    if (next === currentView()) return setViewState(next);
+    // Going to the menu steps back, so history does not pile up
+    if (next === "menu" && window.history.state?.view) return window.history.back();
+    window.history.pushState({ view: next }, "");
+    setViewState(next);
+  }
 
   useEffect(() => {
     let active = true;
@@ -159,6 +179,7 @@ function App() {
 
     setSession(null);
     setGuest(false);
+    setView("menu");
     resetGame();
   }
 
@@ -349,8 +370,16 @@ function App() {
     );
   }
 
-  if (session && online) {
-    return <Online userId={userId} onExit={() => setOnline(false)} />;
+  if (session && view === "online") {
+    return <Online userId={userId} onExit={() => setView("menu")} />;
+  }
+
+  if (session && (view === "history" || view === "stats")) {
+    return <Records userId={userId} view={view} onBack={() => setView("menu")} />;
+  }
+
+  if (view !== "board") {
+    return <Menu profile={profile} loggedIn={!!session} onSelect={setView} onLogout={logout} />;
   }
 
   const board = game.board();
@@ -497,11 +526,9 @@ function App() {
             New game
           </button>
 
-          {session && (
-            <button onClick={() => setOnline(true)} style={{ ...buttonStyle, marginTop: 10 }}>
-              Play a friend
-            </button>
-          )}
+          <button onClick={() => setView("menu")} style={{ ...buttonStyle, marginTop: 10 }}>
+            Back to menu
+          </button>
         </section>
       </main>
     </div>
