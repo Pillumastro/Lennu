@@ -24,6 +24,10 @@ const css = `
 .card { background: #22272b; border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
 .mini { display: grid; grid-template-columns: repeat(8, 1fr); border-radius: 4px; overflow: hidden; }
 .mini div { aspect-ratio: 1; display: flex; }
+.dash .me { position: fixed; left: 8px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); width: 164px; box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 8px; border: 1px solid #333a3f; border-radius: 10px; background: #22272b; color: white; text-align: left; cursor: pointer; z-index: 5; }
+.me > span:last-child { min-width: 0; }
+.me b, .me small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+.me small { color: #81b64c; }
 .go { border: 0; border-radius: 8px; padding: 14px; font-size: 17px; font-weight: bold; color: white; background: #81b64c; cursor: pointer; }
 .dash button:disabled { opacity: 0.45; cursor: default; }
 .row { display: flex; justify-content: space-between; gap: 10px; padding: 12px 0; border-top: 1px solid #333a3f; }
@@ -31,7 +35,7 @@ const css = `
   .dash { flex-direction: column; }
   .side { width: auto; flex-direction: row; flex-wrap: wrap; align-items: center; padding: 10px; }
   .side b { padding: 0 8px; }
-  .dash main { padding: 14px; box-sizing: border-box; width: 100%; }
+  .dash main { padding: 14px 14px 100px; box-sizing: border-box; width: 100%; }
 }
 `;
 
@@ -82,8 +86,14 @@ export function Menu({ profile, loggedIn, onSelect, onLogout }) {
         {links.map(([to, label, off]) => <button key={to} disabled={off} onClick={() => onSelect(to)}>{label}</button>)}
         <button onClick={onLogout}>{loggedIn ? "Log out" : "Exit guest"}</button>
       </nav>
+      {profile && (
+        <button className="me" onClick={() => onSelect("profile")}>
+          <Avatar profile={profile} size={44} />
+          <span><b>{profile.username}</b><small>{profile.elo} ELO</small></span>
+        </button>
+      )}
       <main>
-        <h2>{profile && <><Avatar profile={profile} size={48} />{" "}</>}{profile ? `${profile.username} (${profile.elo})` : loggedIn ? "" : "Welcome, guest"}</h2>
+        {!loggedIn && <h2>Welcome, guest</h2>}
         {!loggedIn && <p style={{ color: "#aaa" }}>Log in to play online and keep your game history.</p>}
         <div className="cards">
           {cards.map(([to, title, note, fen, needsLogin]) => (
