@@ -2,6 +2,7 @@ import Logo from "./Logo";
 import { useState, useEffect, useMemo } from "react";
 import { Chess } from "chess.js";
 import { useMoveSound } from "./sounds";
+import { useSlide } from "./slide";
 import { premoveTargets } from "./premove";
 import Square, { wood, squareProps, castleTarget } from "./Square";
 import { LEVELS, think, toMove } from "./engine";
@@ -36,6 +37,7 @@ export default function Bots({ onExit }) {
   const over = resigned || game.isGameOver();
   const myTurn = game.turn() === color;
   useMoveSound(game);
+  useSlide(game);
   const [premove, setPremove] = useState(null);
 
   // Plays the premove once it is your turn, if it is legal by then

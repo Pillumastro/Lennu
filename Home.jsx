@@ -76,7 +76,7 @@ export function Menu({ profile, loggedIn, onSelect, onLogout }) {
   }, [id]);
 
   const links = [["online", "Play online", !loggedIn], ["bots", "Bots"], ["board", "Practice"],
-    ["history", "History", !loggedIn], ["stats", "Stats", !loggedIn], ["profile", "Profile", !profile]];
+    ["history", "History", !loggedIn], ["stats", "Stats", !loggedIn], ["profile", "Profile", !profile], ["settings", "Settings"]];
 
   return (
     <div className="dash">

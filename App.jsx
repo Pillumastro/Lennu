@@ -3,10 +3,12 @@ import Logo from "./Logo";
 import { useState, useEffect } from "react";
 import { Chess } from "chess.js";
 import { useMoveSound } from "./sounds";
+import { useSlide } from "./slide";
 import Square, { wood, squareProps, castleTarget } from "./Square";
 import { supabase } from "./supabase";
 import Online from "./Online";
 import Bots from "./Bots";
+import Settings from "./Settings";
 import Profile from "./Profile";
 import { Menu, Records } from "./Home";
 
@@ -62,6 +64,7 @@ function App() {
   const [selected, setSelected] = useState(null);
   const [moves, setMoves] = useState([]);
   useMoveSound(game);
+  useSlide(game);
 
   const userId = session?.user?.id;
   const [view, setViewState] = useState(currentView);
@@ -387,6 +390,10 @@ function App() {
 
   if (session && profile && view === "profile") {
     return <Profile profile={profile} onSaved={setProfile} onBack={() => setView("menu")} />;
+  }
+
+  if (view === "settings") {
+    return <Settings onBack={() => setView("menu")} />;
   }
 
   if (view === "bots") {
