@@ -3,14 +3,14 @@ import { useState } from "react";
 const base = { color: "white", border: "none", padding: 13, borderRadius: 7, cursor: "pointer", fontSize: 16 };
 
 // Asks before resigning. The question appears where the button was, not over the board.
-export default function ResignButton({ onResign, disabled, style }) {
+export default function ResignButton({ onResign, disabled, style, children = "Resign" }) {
   const [asking, setAsking] = useState(false);
 
   if (!asking || disabled) {
     return (
       <button style={{ ...base, background: "#81b64c", ...style, ...(disabled ? { opacity: 0.45, cursor: "default" } : null) }}
         disabled={disabled} onClick={() => setAsking(true)}>
-        Resign
+        {children}
       </button>
     );
   }

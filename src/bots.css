@@ -1,0 +1,49 @@
+/* The side panel of a game against Stockfish */
+.bp { box-sizing: border-box; width: 300px; max-width: 100%; display: flex; flex-direction: column; gap: 14px; padding: 18px; background: #1a1e22; border: 1px solid #2a3137; border-radius: 18px; box-shadow: 0 18px 40px #0007; color: #f1f3f5; font-size: 14px; line-height: 1.4; letter-spacing: 0; text-align: left; }
+.bp-title { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.bp h2 { margin: 0; color: #fff; font-size: 22px; font-weight: bold; }
+.bp-elo { padding: 4px 11px; background: #243318; border: 1px solid #3f5a2a; border-radius: 99px; color: #bfe39a; font-size: 13px; font-weight: bold; }
+.bp-status { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: #22282d; border-radius: 10px; font-weight: bold; }
+.bp-status i { flex: none; width: 9px; height: 9px; border-radius: 50%; background: #81b64c; }
+.bp-status i.waiting { background: #e0b04a; }
+.bp-status i.over { background: #e0645e; }
+
+.bp-history { overflow: hidden; background: #121517; border: 1px solid #262d33; border-radius: 12px; }
+.bp .bp-opening p { margin: 0 !important; max-width: none !important; padding: 10px 12px; border-bottom: 1px solid #262d33; font-size: 13px; }
+/* 14 full moves on a tall screen, fewer on a short one so the buttons stay close */
+.bp-moves { height: clamp(196px, calc(100vh - 500px), 392px); overflow-y: auto; }
+.bp-empty { margin: 0; padding: 12px; color: #8c99a3; }
+.bp-row { display: grid; grid-template-columns: 34px 1fr 1fr; align-items: center; height: 28px; padding: 0 10px; }
+.bp-row:nth-child(even) { background: #171b1e; }
+.bp-number { color: #8c99a3; }
+.bp-move { justify-self: start; display: flex; align-items: center; gap: 3px; padding: 2px 7px 2px 3px; border-radius: 6px; font-weight: bold; white-space: nowrap; }
+.bp-move[aria-current] { background: #34481f; }
+.bp-piece { display: block; width: 22px; height: 22px; }
+.bp-piece piece { display: block; width: 100%; height: 100%; background-size: cover; }
+/* A soft glow keeps the black pieces visible on the dark list */
+.bp-piece piece.black { filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff9); }
+
+.bp-button { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 48px; flex: none; background: #2a3238; border: 1px solid #46525b; border-radius: 11px; box-shadow: 0 3px 0 #0b0d0e; color: #f1f3f5; font-family: inherit; font-size: 15px; font-weight: bold; line-height: 1; cursor: pointer; }
+.bp-primary { background: #81b64c; border-color: #81b64c; box-shadow: 0 3px 0 #4f7429; color: #111a09; font-size: 16px; }
+.bp-quiet { height: 44px; background: none; border-color: #333b42; box-shadow: none; color: #c3ccd2; font-size: 14px; }
+.bp button:hover:not(:disabled) { filter: brightness(1.12); }
+.bp button:active:not(:disabled) { transform: translateY(1px); }
+.bp button:focus-visible, .bp select:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.bp .bp-button:disabled { opacity: .4; cursor: default; }
+.bp-icon { flex: none; width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
+
+.bp-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+/* The "are you sure" question takes the whole row */
+.bp-actions [role="alertdialog"] { grid-column: 1 / -1; width: 100%; margin: 0 !important; text-align: center; }
+.bp-actions:has([role="alertdialog"]) .bp-undo { display: none; }
+.bp-promotion { display: flex; gap: 6px; }
+.bp-promotion .bp-button { font-size: 28px; }
+
+.bp-next { display: flex; flex-direction: column; gap: 10px; padding-top: 12px; border-top: 1px solid #2a3137; }
+.bp-next p { margin: 0; color: #8c99a3; font-size: 12px; font-weight: bold; }
+.bp-next label { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-weight: bold; }
+.bp-next select { width: 150px; height: 44px; padding: 0 10px; background: #121517; border: 1px solid #3a434b; border-radius: 10px; color: #f1f3f5; font: inherit; }
+.bp-colours { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.bp-colours button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; height: 62px; background: #121517; border: 2px solid #30383f; border-radius: 11px; color: #c3ccd2; font: bold 12px Arial, sans-serif; cursor: pointer; }
+.bp-colours button span { font-size: 24px; line-height: 28px; }
+.bp-colours button[aria-pressed="true"] { background: #233019; border-color: #81b64c; color: #d8f0c0; }
