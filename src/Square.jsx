@@ -65,3 +65,10 @@ export function squareProps(square, click, canDrag) {
     }
   };
 }
+
+// Lets you castle by dropping the king on the rook as well as two squares over
+export function castleTarget(chess, from, to) {
+  const a = from && chess.get(from), b = chess.get(to);
+  if (a?.type !== "k" || b?.type !== "r" || a.color !== b.color) return to;
+  return (to[0] === "h" ? "g" : to[0] === "a" ? "c" : to[0]) + to[1];
+}

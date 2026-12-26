@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { Chess } from "chess.js";
 import { useMoveSound } from "./sounds";
-import Square, { wood, squareProps } from "./Square";
+import Square, { wood, squareProps, castleTarget } from "./Square";
 import { LEVELS, think, toMove } from "./engine";
 
 const pieces = {
@@ -39,7 +39,13 @@ export default function Bots({ onExit }) {
   // Asks Stockfish for a move; cleanup cancels it after undo, resign or leaving
   useEffect(() => {
     if (!started || over || myTurn || failed) return;
-    return think(history, elo, move => setHistory([...history, move]), () => setFailed(true));
+    // Stockfish answers almost instantly, so wait a natural 1 to 2 seconds
+    const started_at = Date.now(), pause = 1000 + Math.random() * 1000;
+    let wait;
+    const stop = think(history, elo, move => {
+      wait = setTimeout(() => setHistory([...history, move]), Math.max(0, pause - (Date.now() - started_at)));
+    }, () => setFailed(true));
+    return () => { stop(); clearTimeout(wait); };
   }, [started, over, myTurn, failed, history, elo]);
 
   function reset() {
@@ -85,9 +91,10 @@ export default function Bots({ onExit }) {
 
   function clickSquare(square) {
     if (over || !myTurn || promotion) return;
-    const move = targets.find(m => m.to === square);
+    const to = castleTarget(game, selected, square);
+    const move = targets.find(m => m.to === to);
     if (move?.promotion) setPromotion(selected + square);
-    else if (move) play(selected + square);
+    else if (move) play(selected + to);
     else setSelected(game.get(square)?.color === color ? square : null);
   }
 

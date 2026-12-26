@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Chess } from "chess.js";
 import { useMoveSound } from "./sounds";
-import Square, { wood, squareProps } from "./Square";
+import Square, { wood, squareProps, castleTarget } from "./Square";
 import { supabase } from "./supabase";
 
 const pieces = {
@@ -75,12 +75,13 @@ export default function Online({ userId, onExit }) {
 
   async function click(square) {
     if (!myTurn) return;
-    if (targets.includes(square)) {
+    const to = castleTarget(chess, selected, square);
+    if (targets.includes(to)) {
       const from = selected;
       setSelected(null);
       setError("");
       try {
-        const row = await call({ action: "move", gameId, from, to: square });
+        const row = await call({ action: "move", gameId, from, to });
         setGame(row);
       } catch (e) {
         setError(e.message);

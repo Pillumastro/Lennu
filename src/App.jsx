@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Chess } from "chess.js";
 import { useMoveSound } from "./sounds";
-import Square, { wood, squareProps } from "./Square";
+import Square, { wood, squareProps, castleTarget } from "./Square";
 import { supabase } from "./supabase";
 import Online from "./Online";
 import Bots from "./Bots";
@@ -196,7 +196,7 @@ function App() {
       try {
         nextGame.move({
           from: selected,
-          to: square,
+          to: castleTarget(game, selected, square),
           promotion: "q"
         });
 

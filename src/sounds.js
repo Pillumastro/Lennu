@@ -9,31 +9,36 @@ function audio() {
 // Browsers only allow sound after the player has clicked or tapped the page
 window.addEventListener("pointerdown", audio);
 
-function tone(freq, start, length, { type = "sine", volume = 0.25, to = freq } = {}) {
+// A burst of filtered noise sounds like wood hitting wood
+function hit(start, freq, volume, length = 0.07, sharpness = 1.2) {
   const a = audio(), t = a.currentTime + start;
-  const osc = a.createOscillator(), gain = a.createGain();
-  osc.type = type;
-  osc.frequency.setValueAtTime(freq, t);
-  osc.frequency.exponentialRampToValueAtTime(to, t + length);
-  gain.gain.setValueAtTime(volume, t);
-  gain.gain.exponentialRampToValueAtTime(0.001, t + length);
-  osc.connect(gain).connect(a.destination);
-  osc.start(t);
-  osc.stop(t + length);
+  const buffer = a.createBuffer(1, Math.ceil(a.sampleRate * length), a.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * Math.exp((-6 * i) / data.length);
+  const source = a.createBufferSource(), filter = a.createBiquadFilter(), gain = a.createGain();
+  source.buffer = buffer;
+  filter.type = "bandpass";
+  filter.frequency.value = freq;
+  filter.Q.value = sharpness;
+  gain.gain.value = volume;
+  source.connect(filter).connect(gain).connect(a.destination);
+  source.start(t);
+}
+// A knock is the click of contact plus the deeper body of the board
+function knock(start, strength = 1) {
+  hit(start, 1500, 0.9 * strength, 0.04);
+  hit(start, 320, 1.8 * strength, 0.1, 2);
 }
 
 const sounds = {
-  // Wooden knock
-  move: () => { tone(220, 0, 0.09, { type: "triangle", volume: 0.5, to: 110 }); tone(900, 0, 0.025, { volume: 0.15 }); },
-  // Two sharp warning notes
-  check: () => { tone(660, 0, 0.12, { type: "square", volume: 0.12 }); tone(880, 0.13, 0.18, { type: "square", volume: 0.12 }); },
-  // Swoosh, then a knock
-  enPassant: () => { tone(1400, 0, 0.22, { type: "sawtooth", volume: 0.1, to: 200 }); tone(200, 0.22, 0.12, { type: "triangle", volume: 0.5, to: 90 }); },
-  // Falling notes ending on a low chord
-  checkmate: () => {
-    [784, 659, 523].forEach((f, i) => tone(f, i * 0.16, 0.2, { type: "triangle" }));
-    [262, 330, 392].forEach(f => tone(f, 0.5, 0.9, { type: "triangle", volume: 0.18 }));
-  }
+  move: () => knock(0),
+  // Louder double clack of one piece striking another
+  capture: () => { hit(0, 2600, 1.4, 0.05); knock(0.035, 1.5); },
+  castle: () => { knock(0); knock(0.14, 0.9); },
+  check: () => { knock(0, 1.2); hit(0.09, 3200, 1.3, 0.06, 4); },
+  // A short slide, then the capture
+  enPassant: () => { hit(0, 900, 0.7, 0.22, 0.7); hit(0.2, 2600, 1.4, 0.05); knock(0.23, 1.5); },
+  checkmate: () => { knock(0, 1.6); knock(0.25, 1.1); knock(0.5, 2); }
 };
 
 // Plays a sound each time one new move appears (not on undo, new game or loading)
@@ -45,7 +50,8 @@ export function useMoveSound(chess) {
     before.current = count;
     if (previous === null || count !== previous + 1) return;
     const last = chess.history({ verbose: true }).at(-1);
-    const name = chess.isCheckmate() ? "checkmate" : chess.isCheck() ? "check" : last.flags.includes("e") ? "enPassant" : "move";
+    const name = chess.isCheckmate() ? "checkmate" : chess.isCheck() ? "check" : last.flags.includes("e") ? "enPassant"
+      : last.flags.includes("c") ? "capture" : /[kq]/.test(last.flags) ? "castle" : "move";
     sounds[name]();
   }, [count]);
 }
