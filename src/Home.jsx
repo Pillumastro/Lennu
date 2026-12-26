@@ -20,7 +20,7 @@ const link = { background: "none", border: "none", color: "#81b64c", cursor: "po
 export const css = `
 #root { width: 100%; max-width: none; margin: 0; border: 0; }
 .dash { min-height: 100vh; display: flex; background: #161a1d; color: #eee; font-family: Arial, sans-serif; text-align: left; }
-.side { width: 180px; flex-shrink: 0; background: #101315; padding: 18px 10px; display: flex; flex-direction: column; gap: 4px; }
+.side { width: 200px; flex-shrink: 0; background: #101315; padding: 18px 10px; display: flex; flex-direction: column; gap: 4px; }
 .side b { color: #81b64c; font-size: 26px; padding: 0 10px 14px; }
 .side button { background: none; border: 0; color: #ccc; font-size: 16px; font-weight: bold; text-align: left; padding: 11px 10px; border-radius: 6px; cursor: pointer; }
 .side button { display: flex; align-items: center; gap: 12px; padding-top: 8px; padding-bottom: 8px; }
@@ -41,6 +41,8 @@ export const css = `
 .dash .me { display: flex; align-items: center; gap: 8px; padding: 8px; text-align: left; }
 .tools { display: flex; gap: 6px; border-top: 1px solid #2f3437; padding-top: 6px; }
 .side .tools button { width: 44px; height: 44px; justify-content: center; padding: 0; }
+.side .me b { padding: 0; color: white; font-size: 14px; white-space: normal; overflow: visible; overflow-wrap: anywhere; }
+.side .tools .premium { width: auto; flex: 1; gap: 4px; padding: 0 8px; font-size: 13px; color: #ffc93c; background: #22272b; }
 .notes { background: #22272b; border: 1px solid #333a3f; border-radius: 8px; padding: 12px; font-size: 14px; color: #aaa; }
 .me > span:last-child { min-width: 0; }
 .me b, .me small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
