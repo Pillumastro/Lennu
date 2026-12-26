@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { clearMarks } from "./marks";
 
-export const SPEEDS = [["Off", 0], ["Fast", 120], ["Normal", 250], ["Slow", 600]];
+export const SPEEDS = [["Off", 0], ["Fast", 200], ["Normal", 500], ["Slow", 900], ["Very slow", 1500]];
 const KEY = "1chess-move-speed";
 
 export function getSpeed() {
@@ -9,7 +9,7 @@ export function getSpeed() {
     const saved = localStorage.getItem(KEY);
     if (saved !== null && SPEEDS.some(([, ms]) => ms === Number(saved))) return Number(saved);
   } catch {}
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 250;
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 500;
 }
 
 export function setSpeed(ms) {

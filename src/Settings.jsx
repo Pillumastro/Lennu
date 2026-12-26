@@ -12,7 +12,7 @@ export default function Settings({ onBack }) {
         <Logo onHome={onBack} />
         <h2 style={{ color: "white", margin: "12px 0" }}>Settings</h2>
         <p style={{ marginBottom: 10 }}>Piece movement speed</p>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 8 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(90px, 1fr))", gap: 8 }}>
           {SPEEDS.map(([name, ms]) => (
             <button key={name} aria-pressed={speed === ms} onClick={() => { setSpeed(ms); choose(ms); }}
               style={{ ...button, background: speed === ms ? "#81b64c" : "#343a40" }}>

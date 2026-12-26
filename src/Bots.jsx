@@ -2,7 +2,7 @@ import Logo from "./Logo";
 import { useState, useEffect, useMemo } from "react";
 import { Chess } from "chess.js";
 import { useMoveSound } from "./sounds";
-import { useSlide } from "./slide";
+import { useSlide, getSpeed } from "./slide";
 import { premoveTargets } from "./premove";
 import Square, { wood, squareProps, castleTarget } from "./Square";
 import { LEVELS, think, toMove } from "./engine";
@@ -51,7 +51,7 @@ export default function Bots({ onExit }) {
       const move = game.moves({ square: premove.from, verbose: true }).find(m => m.to === to);
       if (move) setHistory([...history, premove.from + to + (move.promotion ? "q" : "")]);
       setPremove(null);
-    }, 150);
+    }, getSpeed() + 150);
     return () => clearTimeout(timer);
   }, [premove, myTurn, over, game, history]);
 
