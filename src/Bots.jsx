@@ -295,14 +295,17 @@ export default function Bots({ onExit, profile, menu }) {
               <Icon d="M5 21V4M5 4h11l-2 4 2 4H5" />Resign
             </ResignButton>
           </div>
-          <button className="bp-button bp-primary" onClick={() => { reset(); setElo(nextElo); rollColor(); }}>
-            <Icon d="M12 5v14M5 12h14" />New game
-          </button>
-          <div className="bp-next">
-            <p>Next game</p>
-            <EloSlider value={nextElo} onChange={setNextElo} />
-            <ColourPicker value={pref} onChange={setPref} labelled />
-          </div>
+          {/* Only shown once the game has ended, so nothing distracts while playing */}
+          {over && <>
+            <button className="bp-button bp-primary" onClick={() => { reset(); setElo(nextElo); rollColor(); }}>
+              <Icon d="M12 5v14M5 12h14" />New game
+            </button>
+            <div className="bp-next">
+              <p>Next game</p>
+              <EloSlider value={nextElo} onChange={setNextElo} />
+              <ColourPicker value={pref} onChange={setPref} labelled />
+            </div>
+          </>}
           <button className="bp-button bp-quiet" onClick={onExit}><Icon d="M15 6l-6 6 6 6" />Back to menu</button>
         </section>
       </main>
