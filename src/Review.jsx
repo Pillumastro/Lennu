@@ -142,7 +142,11 @@ export default function Review({ pgn, color = "w", onClose }) {
     const at = sq => board.current.querySelector(`[data-at="${sq}"]`);
     const start = at(forward ? move.from : move.to), end = at(forward ? move.to : move.from);
     const a = start.getBoundingClientRect(), b = end.getBoundingClientRect();
-    end.querySelector("piece")?.animate([{ transform: `translate(${a.left - b.left}px, ${a.top - b.top}px)` }, { transform: "none" }], { duration: getSpeed(), easing: "ease-out" });
+    const piece = end.querySelector("piece");
+    if (!piece) return;
+    piece.style.position = "relative";
+    // zIndex keeps the sliding piece above the squares it passes over
+    piece.animate([{ transform: `translate(${a.left - b.left}px, ${a.top - b.top}px)`, zIndex: 20 }, { transform: "none", zIndex: 20 }], { duration: getSpeed(), easing: "ease-in-out" });
   }, [ply]);
 
   useEffect(() => {
@@ -194,7 +198,10 @@ export default function Review({ pgn, color = "w", onClose }) {
             </div>
             <div className="rv-board" ref={board}>
               {cells.map(({ piece, square, light }, i) => (
-                <div key={square} data-at={square} className="cg-wrap rv-square" style={{ background: wood(light, played?.from === square || played?.to === square) }}>
+                <div key={square} data-at={square} className="cg-wrap rv-square" style={{ background: !comparing && kind === "Great" && (played.from === square || played.to === square)
+                  // A see-through wash of the badge colour over the wood, behind the piece
+                  ? `linear-gradient(${KINDS.Great[1]}99, ${KINDS.Great[1]}99), ${wood(light)}`
+                  : wood(light, played?.from === square || played?.to === square) }}>
                   <Square piece={piece} square={square} index={i} light={light} />
                   {!comparing && kind && played.to === square && <Badge kind={kind} />}
                 </div>
