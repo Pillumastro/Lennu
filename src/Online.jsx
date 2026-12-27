@@ -15,6 +15,7 @@ import Avatar from "./Avatar";
 import Flag from "./Flag";
 import TimePicker from "./TimePicker";
 import GameInfo from "./GameInfo";
+import { useBrowse, Captured } from "./browse";
 import PlayerProfile from "./PlayerProfile";
 
 // Difference between the server's clock and this device's clock
@@ -129,8 +130,6 @@ export default function Online({ userId, onExit, menu }) {
 
   const chess = new Chess();
   if (game?.pgn) chess.loadPgn(game.pgn);
-  useMoveSound(chess);
-  useSlide(chess);
   const color = game && game.white !== userId ? "b" : "w";
   const myTurn = game?.status === "active" && chess.turn() === color;
   const targets = selected ? chess.moves({ square: selected, verbose: true }).map(m => m.to) : [];
@@ -191,6 +190,11 @@ export default function Online({ userId, onExit, menu }) {
   }
 
   const [reviewing, setReviewing] = useState(false);
+  const { view, past: browsing, live } = useBrowse(chess, { gameId, off: reviewing || !!viewing });
+  const past = browsing && !promotion;
+  const board = past ? view : chess;
+  useMoveSound(board);
+  useSlide(board);
 
   async function send(from, to, piece) {
     setError("");
@@ -228,6 +232,7 @@ export default function Online({ userId, onExit, menu }) {
   }, [premove, myTurn]);
 
   async function click(square) {
+    if (past) return live();
     if (!playing || promotion) return;
     if (!myTurn) {
       setPremove(null);
@@ -247,7 +252,7 @@ export default function Online({ userId, onExit, menu }) {
     }
   }
 
-  let cells = chess.board().flatMap((row, r) =>
+  let cells = board.board().flatMap((row, r) =>
     row.map((piece, c) => ({ piece, square: "abcdefgh"[c] + (8 - r), light: (r + c) % 2 === 0 })));
   if (color === "b") cells = cells.reverse();
 
@@ -273,16 +278,18 @@ export default function Online({ userId, onExit, menu }) {
             <button style={btn} onClick={() => navigator.clipboard.writeText(window.location.href)}>Copy invite link</button>
           )}
           <PlayerBar {...theirs} time={timeLeft(color === "w" ? "b" : "w")} turn={playing && !myTurn} onOpen={setViewing} />
+          <Captured chess={board} color={color === "w" ? "b" : "w"} />
+          {past && <div style={{ margin: "8px 0" }}><button onClick={live} style={{ background: "#f0c674", border: "none", borderRadius: 7, padding: "8px 12px", cursor: "pointer" }}>Viewing an earlier move. Back to current</button></div>}
           <div style={{ display: "grid", gridTemplateColumns: "repeat(8, min(calc((100vw - 64px - var(--side, 0px)) / 8), 11vh, 90px))", justifyContent: "center", position: "relative", width: "fit-content", margin: "0 auto" }}>
             {cells.map(({ piece, square, light }, index) => {
-              const ghost = playing && premove?.to === square;
-              const shown = ghost ? chess.get(premove.from) : playing && premove?.from === square ? null : piece;
-              const dot = myTurn ? targets.includes(square) : playing && premoveTargets(chess, selected).includes(square);
+              const ghost = !past && playing && premove?.to === square;
+              const shown = ghost ? chess.get(premove.from) : !past && playing && premove?.from === square ? null : piece;
+              const dot = past ? false : myTurn ? targets.includes(square) : playing && premoveTargets(chess, selected).includes(square);
               return (
-              <div key={square} className="cg-wrap" {...squareProps(square, click, playing && piece?.color === color)} style={{
+              <div key={square} className="cg-wrap" {...squareProps(square, click, !past && playing && piece?.color === color)} style={{
                 height: "min(calc((100vw - 64px - var(--side, 0px)) / 8), 11vh, 90px)", display: "flex", justifyContent: "center", alignItems: "center",
                 position: "relative", cursor: "pointer", touchAction: "none", userSelect: "none",
-                background: wood(light, selected === square || promotion?.from === square || promotion?.to === square),
+                background: wood(light, (!past && selected === square) || promotion?.from === square || promotion?.to === square),
                 color: piece?.color === "w" ? "#fff" : "#111",
                 textShadow: piece?.color === "w" ? "1px 2px 3px #333" : "none"
               }}>
@@ -293,6 +300,7 @@ export default function Online({ userId, onExit, menu }) {
             {promotion && <PromotionPicker chess={chess} move={promotion} flipped={color === "b"} onCancel={cancelPromotion}
               onPick={p => { cancelPromotion(); send(promotion.from, promotion.to, p); }} />}
           </div>
+          <Captured chess={board} color={color} />
           <PlayerBar {...mine} time={timeLeft(color)} turn={myTurn} onOpen={setViewing} />
         </div>
         {game && <GameInfo chess={chess} color={color} playing={playing} />}

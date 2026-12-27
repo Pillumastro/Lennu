@@ -15,6 +15,7 @@ import { LEVELS, think, toMove } from "./engine";
 import { loadBot, saveBot, recordBotGame } from "./saves";
 import "./bots.css";
 import BotChip from "./BotChip";
+import { useBrowse, Captured } from "./browse";
 import EloSlider from "./EloSlider";
 
 const page = { minHeight: "100vh", background: "#111315", color: "white", fontFamily: "Arial, sans-serif", padding: 25 };
@@ -122,8 +123,11 @@ export default function Bots({ onExit, profile, menu }) {
       if (userId) recordBotGame({ id: gameId, userId, elo, color, result, pgn: copy.pgn(), date: Date.now() });
     });
   }, [started, over, gameId, history]);
-  useMoveSound(game);
-  useSlide(game);
+  const { view, past: browsing, live } = useBrowse(game, { gameId, off: !started || reviewing });
+  const past = browsing && !promotion;
+  const board = past ? view : game;
+  useMoveSound(board);
+  useSlide(board);
   useEffect(() => saveBot({ elo, color, pref, started, history, resigned, gameId }), [elo, color, pref, started, history, resigned, gameId]);
   const [premove, setPremove] = useState(null);
 
@@ -193,6 +197,7 @@ export default function Bots({ onExit, profile, menu }) {
   }
 
   function clickSquare(square) {
+    if (past) return live();
     if (over || promotion) return;
     if (!myTurn) {
       setPremove(null);
@@ -212,6 +217,7 @@ export default function Bots({ onExit, profile, menu }) {
   // Undo returns to your previous turn
   const keep = history.length - (myTurn ? 2 : 1);
   function undo() {
+    live();
     setPremove(null);
     setHistory(history.slice(0, keep));
     setSelected(null);
@@ -231,7 +237,7 @@ export default function Bots({ onExit, profile, menu }) {
     : game.isCheck() ? "Check! Your move."
     : "Your move.";
 
-  const squares = game.board().flatMap((row, r) =>
+  const squares = board.board().flatMap((row, r) =>
     row.map((piece, c) => ({ piece, square: "abcdefgh"[c] + (8 - r), light: (r + c) % 2 === 0 })));
   if (color === "b") squares.reverse();
 
@@ -241,16 +247,18 @@ export default function Bots({ onExit, profile, menu }) {
       <main style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 24, flexWrap: "wrap" }}>
         <div>
           <BotPlayer bot elo={elo} />
+          <Captured chess={board} color={color === "w" ? "b" : "w"} />
+          {past && <div style={{ margin: "8px 0" }}><button onClick={live} style={{ background: "#f0c674", border: "none", borderRadius: 7, padding: "8px 12px", cursor: "pointer" }}>Viewing an earlier move. Back to current</button></div>}
           <div style={{ display: "grid", gridTemplateColumns: `repeat(8, ${size})`, border: "5px solid #262a2d", position: "relative", width: "fit-content" }}>
             {squares.map(({ piece, square, light }, index) => {
-              const target = myTurn ? targets.some(m => m.to === square) : !over && premoveTargets(game, selected).includes(square);
-              const ghost = !over && premove?.to === square;
-              const shown = ghost ? game.get(premove.from) : !over && premove?.from === square ? null : piece;
+              const target = past ? false : myTurn ? targets.some(m => m.to === square) : !over && premoveTargets(game, selected).includes(square);
+              const ghost = !past && !over && premove?.to === square;
+              const shown = ghost ? game.get(premove.from) : !past && !over && premove?.from === square ? null : piece;
               return (
-                <div key={square} className="cg-wrap" {...squareProps(square, clickSquare, !over && piece?.color === color)} style={{
+                <div key={square} className="cg-wrap" {...squareProps(square, clickSquare, !past && !over && piece?.color === color)} style={{
                   width: size, height: size, display: "flex", justifyContent: "center", alignItems: "center",
                   position: "relative", cursor: "pointer", touchAction: "none", userSelect: "none",
-                  background: wood(light, selected === square || promotion?.from === square || promotion?.to === square),
+                  background: wood(light, (!past && selected === square) || promotion?.from === square || promotion?.to === square),
                   color: piece?.color === "w" ? "#fff" : "#111",
                   textShadow: piece?.color === "w" ? "1px 2px 3px #333" : "none"
                 }}>
@@ -261,6 +269,7 @@ export default function Bots({ onExit, profile, menu }) {
             {promotion && <PromotionPicker chess={game} move={promotion} flipped={color === "b"} onCancel={cancelPromotion}
               onPick={p => play(promotion.from + promotion.to + p)} />}
           </div>
+          <Captured chess={board} color={color} />
           <BotPlayer profile={profile} elo={profile?.elo} />
         </div>
 
