@@ -39,6 +39,13 @@ function arrow(a, b) {
   add("polygon", { points: `${bx + sx},${by + sy} ${x2},${y2} ${bx - sx},${by - sy}`, fill: "#f2a30f" }, group);
 }
 
+function unpaint() {
+  document.querySelectorAll("[data-marked]").forEach(square => {
+    square.style.boxShadow = "";
+    delete square.dataset.marked;
+  });
+}
+
 function draw() {
   if (!svg) {
     svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -46,11 +53,13 @@ function draw() {
     document.body.appendChild(svg);
   }
   svg.replaceChildren();
+  unpaint();
+  // An inset shadow sits above the wood but underneath the piece, so only the square turns red
   for (const name of squares) {
-    const r = find(name)?.getBoundingClientRect();
-    if (!r) continue;
-    const line = r.width * 0.08; // thickness of the red outline
-    add("rect", { x: r.left + line / 2, y: r.top + line / 2, width: r.width - line, height: r.height - line, fill: "none", stroke: "#eb4a3c", "stroke-width": line });
+    const square = find(name);
+    if (!square) continue;
+    square.style.boxShadow = "inset 0 0 0 100px rgba(235, 97, 80, 0.8)";
+    square.dataset.marked = "true";
   }
   for (const key of arrows) arrow(...key.split("-"));
   if (from && over && over !== from) arrow(from, over);
@@ -62,6 +71,7 @@ export function clearMarks() {
   squares.clear();
   arrows.clear();
   from = over = null;
+  unpaint();
   if (svg) svg.replaceChildren();
 }
 
