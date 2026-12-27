@@ -1,13 +1,13 @@
 import { LEVELS } from "./engine";
 
 // The numbered ticks. They are spaced evenly so the numbers never crowd each other.
-const MARKS = [250, 500, 1000, 1500, 2000, 2500, 3200];
-const STOPS = [100, ...MARKS];
+const MARKS = [100, 250, 500, 1000, 1500, 2000, 2500, 3200];
+const STOPS = MARKS;
 
 // Where an ELO sits on the track, from 0 to 1
 function place(elo) {
   const i = Math.max(1, STOPS.findIndex(stop => stop >= elo));
-  return (i - 1 + (elo - STOPS[i - 1]) / (STOPS[i] - STOPS[i - 1])) / MARKS.length;
+  return (i - 1 + (elo - STOPS[i - 1]) / (STOPS[i] - STOPS[i - 1])) / (MARKS.length - 1);
 }
 // Keeps ticks and numbers lined up with the centre of the 26px knob
 const at = elo => `calc(13px + (100% - 26px) * ${place(elo)})`;
@@ -32,7 +32,7 @@ export default function EloSlider({ value, onChange }) {
   // Dragging picks the level closest to the knob
   const nearest = spot => LEVELS.reduce((best, elo) => Math.abs(place(elo) - spot) < Math.abs(place(best) - spot) ? elo : best);
   return (
-    <div style={{ background: "#32302d", borderRadius: 8, padding: "14px 16px", margin: "8px 0", color: "#fff", textAlign: "left" }}>
+    <div style={{ background: "#32302d", borderRadius: 8, padding: "14px 10px", margin: "8px 0", color: "#fff", textAlign: "left" }}>
       <style>{css}</style>
       <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 8 }}><b style={{ fontSize: 18 }}>Engine</b><span style={{ color: "#ccc" }}>{value} ELO</span></div>
       <div style={{ position: "relative" }}>
