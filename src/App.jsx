@@ -89,9 +89,8 @@ function App() {
 
   function setView(next) {
     if (next === currentView()) return setViewState(next);
-    // Going to the menu steps back, so history does not pile up
-    if (next === "menu" && window.history.state?.view) return window.history.back();
-    window.history.pushState({ view: next }, "");
+    // The menu also drops ?game= from the address
+    window.history.pushState({ view: next }, "", next === "menu" ? window.location.pathname : undefined);
     setViewState(next);
   }
 
