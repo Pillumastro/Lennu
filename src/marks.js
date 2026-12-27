@@ -48,7 +48,9 @@ function draw() {
   svg.replaceChildren();
   for (const name of squares) {
     const r = find(name)?.getBoundingClientRect();
-    if (r) add("rect", { x: r.left, y: r.top, width: r.width, height: r.height, fill: "#eb4a3c99" });
+    if (!r) continue;
+    const line = r.width * 0.08; // thickness of the red outline
+    add("rect", { x: r.left + line / 2, y: r.top + line / 2, width: r.width - line, height: r.height - line, fill: "none", stroke: "#eb4a3c", "stroke-width": line });
   }
   for (const key of arrows) arrow(...key.split("-"));
   if (from && over && over !== from) arrow(from, over);
