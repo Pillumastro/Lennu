@@ -48,17 +48,25 @@ export function squareProps(square, click, canDrag) {
       click(square);
       const piece = e.currentTarget.querySelector("piece");
       if (!canDrag || !piece) return;
-      const x = e.clientX, y = e.clientY;
+      // A faded copy stays behind on the starting square
+      const phantom = piece.cloneNode();
+      phantom.setAttribute("aria-hidden", "true");
+      Object.assign(phantom.style, { position: "absolute", inset: 0, opacity: 0.4 });
+      piece.before(phantom);
+      // Measured before the piece moves, so its centre can follow the cursor
+      const box = piece.getBoundingClientRect();
       const move = m => {
-        piece.style.transform = `translate(${m.clientX - x}px, ${m.clientY - y}px)`;
+        piece.style.transform = `translate(${m.clientX - box.left - box.width / 2}px, ${m.clientY - box.top - box.height / 2}px)`;
         piece.style.position = "relative";
         piece.style.zIndex = 10;
       };
+      move(e);
       const end = up => {
         window.removeEventListener("pointermove", move);
         window.removeEventListener("pointerup", end);
         window.removeEventListener("pointercancel", end);
         piece.style.transform = piece.style.position = piece.style.zIndex = "";
+        phantom.remove();
         if (up.type !== "pointerup") return;
         const to = document.elementFromPoint(up.clientX, up.clientY)?.closest("[data-square]")?.dataset.square;
         if (to && to !== square) {
