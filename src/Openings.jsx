@@ -31,7 +31,9 @@ export function OpeningName({ moves }) {
   return <p style={{ margin: "10px auto", maxWidth: 320, fontWeight: "bold" }}>
     {found[1]} <span style={{ color: "#888", fontWeight: "normal" }}>{found[0]}</span>
     <a href={`/?opening=${encodeURIComponent(found[2])}`} target="_blank" rel="noopener" title="Openings" aria-label={`About the ${found[1]} (opens in a new tab)`}
-      style={{ marginLeft: 8, padding: "3px 8px", borderRadius: 6, background: "#343a40", textDecoration: "none" }}>📖</a>
+      style={{ display: "inline-grid", placeItems: "center", verticalAlign: "middle", width: 30, height: 30, marginLeft: 8, borderRadius: 6, background: "#343a40", color: "#fff" }}>
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 7v13M3 5.5C6.5 4.5 9.5 5 12 7c2.5-2 5.5-2.5 9-1.5v13c-3.5-1-6.5-.5-9 1.5-2.5-2-5.5-2.5-9-1.5z" /></svg>
+    </a>
   </p>;
 }
 
