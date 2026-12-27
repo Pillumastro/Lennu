@@ -11,37 +11,68 @@ import "./review.css";
 
 const text = e => e.mate != null ? (e.mate === 0 ? "#" : `M${Math.abs(e.mate)}`) : (e.cp > 0 ? "+" : "") + (e.cp / 100).toFixed(1);
 
-// Analyses every position, one after another
+// Finished analyses, so reopening a game is instant until the page is refreshed
+const cache = new Map();
+
+// Analyses several positions at once, one Stockfish per spare processor core
 function useAnalysis(fens) {
   const [evals, setEvals] = useState([]);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
-    const worker = new Worker("/stockfish/stockfish-19-lite-single.js");
-    const done = [];
-    let lines = [];
-    const sign = () => (fens[done.length].split(" ")[1] === "w" ? 1 : -1);
-    const save = result => { done.push(result); lines = []; setEvals([...done]); next(); };
-    function next() {
-      if (done.length >= fens.length) return;
-      const game = new Chess(fens[done.length]);
-      if (game.isCheckmate()) return save({ mate: 0, cp: 0, win: game.turn() === "w" ? 0 : 1 });
-      if (game.isDraw() || game.isStalemate()) return save({ cp: 0 });
-      worker.postMessage("position fen " + fens[done.length]);
-      worker.postMessage("go depth 12");
+    const key = fens.join("|");
+    if (cache.has(key)) return setEvals(cache.get(key));
+    const results = new Array(fens.length);
+    let taken = 0, finished = 0;
+    setEvals([]);
+
+    function store(index, result) {
+      results[index] = result;
+      if (++finished === fens.length) cache.set(key, results);
+      setEvals([...results]);
     }
-    worker.onerror = () => setFailed(true);
-    worker.onmessage = ({ data }) => {
-      const line = String(data);
-      if (line === "uciok") { worker.postMessage("setoption name MultiPV value 3"); worker.postMessage("isready"); }
-      else if (line === "readyok") next();
-      else if (line.startsWith("info") && !/bound/.test(line)) {
-        const m = line.match(/ score (cp|mate) (-?\d+)/);
-        const move = line.match(/ pv (\S+)/)?.[1];
-        if (m) lines[(line.match(/ multipv (\d+)/)?.[1] ?? 1) - 1] = m[1] === "cp" ? { cp: m[2] * sign(), move } : { mate: m[2] * sign(), cp: 0, move };
-      } else if (line.startsWith("bestmove")) save({ ...lines[0], second: lines[1], top: lines, best: line.split(" ")[1] });
-    };
-    worker.postMessage("uci");
-    return () => worker.terminate();
+
+    function start() {
+      const worker = new Worker("/stockfish/stockfish-19-lite-single.js");
+      let lines = [], index;
+      const sign = () => (fens[index].split(" ")[1] === "w" ? 1 : -1);
+      // Takes the earliest position nobody is working on yet
+      function next() {
+        while (taken < fens.length) {
+          index = taken++;
+          const game = new Chess(fens[index]);
+          if (game.isCheckmate()) store(index, { mate: 0, cp: 0, win: game.turn() === "w" ? 0 : 1 });
+          else if (game.isDraw() || game.isStalemate()) store(index, { cp: 0 });
+          else {
+            lines = [];
+            worker.postMessage("position fen " + fens[index]);
+            worker.postMessage("go depth 12");
+            return;
+          }
+        }
+        worker.terminate();
+      }
+      worker.onerror = () => setFailed(true);
+      worker.onmessage = ({ data }) => {
+        const line = String(data);
+        if (line === "uciok") { worker.postMessage("setoption name MultiPV value 3"); worker.postMessage("isready"); }
+        else if (line === "readyok") next();
+        else if (line.startsWith("info") && !/bound/.test(line)) {
+          const m = line.match(/ score (cp|mate) (-?\d+)/);
+          const move = line.match(/ pv (\S+)/)?.[1];
+          if (m) lines[(line.match(/ multipv (\d+)/)?.[1] ?? 1) - 1] = m[1] === "cp" ? { cp: m[2] * sign(), move } : { mate: m[2] * sign(), cp: 0, move };
+        } else if (line.startsWith("bestmove")) {
+          store(index, { ...lines[0], second: lines[1], top: lines, best: line.split(" ")[1] });
+          next();
+        }
+      };
+      worker.postMessage("uci");
+      return worker;
+    }
+
+    // One core is left free for the page itself; at most 4 to go easy on memory
+    const count = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1, fens.length));
+    const workers = Array.from({ length: count }, start);
+    return () => workers.forEach(w => w.terminate());
   }, [fens]);
   return [evals, failed];
 }
@@ -123,6 +154,7 @@ function ReviewScreen({ pgn, color = "w", onClose, left }) {
     return { moves, fens: [moves[0]?.before ?? game.fen(), ...moves.map(m => m.after)], ended: !!result && result !== "*" };
   }, [pgn]);
   const [evals, failed] = useAnalysis(fens);
+  const analysed = evals.filter(Boolean).length;
   const [ply, setPly] = useState(0);
   const [better, setBetter] = useState(false); // show the position before, with the better move
   const [listed, setListed] = useState(false); // show the list of better moves
@@ -224,7 +256,7 @@ function ReviewScreen({ pgn, color = "w", onClose, left }) {
         </section>
         <aside>
           <div className="rv-status" aria-live="polite">
-            {failed ? "Stockfish could not load. Reload the page to try again." : evals.length < fens.length ? <>Analysing position {evals.length + 1} of {fens.length}<progress value={evals.length} max={fens.length} /></> : "Analysis complete"}
+            {failed ? "Stockfish could not load. Reload the page to try again." : analysed < fens.length ? <>Analysing position {analysed + 1} of {fens.length}<progress value={analysed} max={fens.length} /></> : "Analysis complete"}
           </div>
           <OpeningName moves={moves.slice(0, ply).map(m => m.san)} />
           <div className="rv-card">
