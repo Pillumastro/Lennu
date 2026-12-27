@@ -17,17 +17,43 @@ function load() {
 }
 
 const css = `
-.pz { min-height: 100vh; background: #111315; color: white; font-family: Arial, sans-serif; padding: 24px 12px; display: flex; flex-wrap: wrap; gap: 24px; justify-content: center; align-items: center; }
-.pz-panel { width: 280px; max-width: 100%; background: #1c2023; border-radius: 12px; padding: 18px; box-sizing: border-box; }
-.pz-panel h2 { margin: 0 0 4px; }
-.pz-tabs, .pz-actions { display: flex; gap: 8px; margin-top: 12px; }
-.pz button { flex: 1; min-height: 44px; border-radius: 11px; border: 1px solid #46525b; background: #2a3238; color: white; font-size: 14px; font-weight: bold; cursor: pointer; }
-.pz button[aria-pressed=true] { border-color: #81b64c; background: #23301c; }
-.pz button.go { background: #81b64c; border-color: #81b64c; }
-.pz button:disabled { opacity: 0.45; cursor: default; }
-.pz-status { margin-top: 14px; padding: 12px; border-radius: 8px; background: #2a2d30; font-weight: bold; }
-.pz-status.good { background: #2f4a1f; }
-.pz-status.bad { background: #55292a; }
+.pz { min-height: 100vh; box-sizing: border-box; background: #111315; color: #f2f0ea; font-family: system-ui, "Segoe UI", sans-serif; text-align: left; padding: 24px 12px; display: flex; flex-wrap: wrap; gap: 24px; justify-content: center; align-content: center; align-items: stretch; }
+.pz-board { align-self: center; border-radius: 6px; box-shadow: 0 0 0 6px #262a2d, 0 24px 48px #0008; margin: 6px; }
+.pz-panel { width: 320px; max-width: 100%; display: flex; flex-direction: column; gap: 18px; background: #1b1f22; border-radius: 14px; padding: 20px; box-sizing: border-box; }
+.pz-panel button { font: 600 14px/1 system-ui, sans-serif; min-height: 44px; border: 0; border-radius: 10px; background: #2a3035; color: #f2f0ea; cursor: pointer; }
+.pz-panel button:hover:not(:disabled) { background: #343c42; }
+.pz-panel button:focus-visible { outline: 2px solid #a7d676; outline-offset: 2px; }
+.pz-panel button:disabled { opacity: 0.4; cursor: default; }
+.pz-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: #121517; padding: 4px; border-radius: 12px; }
+.pz-panel .pz-tabs button { background: transparent; color: #9aa4ab; }
+.pz-panel .pz-tabs button[aria-pressed=true] { background: #2a3035; color: #fff; }
+.pz-head { display: flex; gap: 14px; align-items: center; }
+.pz-side { flex: none; width: 46px; height: 46px; border-radius: 12px; border: 2px solid #59636a; }
+.pz-panel h2 { margin: 0; font: 700 24px/1.2 system-ui, sans-serif; color: #fff; }
+.pz-sub { color: #9aa4ab; font-size: 14px; }
+.pz-track { display: flex; gap: 6px; }
+.pz-track span { flex: 1; height: 8px; border-radius: 4px; background: #2a3035; transition: background 0.3s; }
+.pz-track span.on { background: #81b64c; }
+.pz-status { padding: 14px; border-radius: 10px; background: #23282c; font-weight: 600; font-size: 15px; }
+.pz-status.good { background: #27401b; color: #d3f0b8; }
+.pz-status.bad { background: #4a2326; color: #ffd0d0; }
+.pz-actions { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
+.pz-panel button.go { background: #81b64c; color: #11200a; font-size: 16px; min-height: 52px; box-shadow: 0 4px 0 #557d2f; }
+.pz-panel button.go:hover { background: #93c95c; }
+.pz-foot { margin-top: auto; border-top: 1px solid #2c3236; padding-top: 16px; }
+.pz-row { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 10px; color: #9aa4ab; }
+.pz-row b { color: #fff; }
+.pz-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; text-align: center; font-size: 12px; color: #9aa4ab; }
+.pz-week i { display: block; aspect-ratio: 1; border-radius: 8px; background: #2a3035; margin-bottom: 4px; }
+.pz-week i.on { background: #e8a33d; }
+.pz-week i.now { box-shadow: inset 0 0 0 2px #f2f0ea; }
+.pz-list { display: grid; grid-template-columns: repeat(9, 1fr); gap: 4px; }
+.pz-panel .pz-list button { min-height: 28px; padding: 0; font-size: 12px; border-radius: 6px; }
+.pz-panel .pz-list button.done { background: #3d5c28; }
+.pz-panel .pz-list button[aria-current=true] { box-shadow: inset 0 0 0 2px #f2f0ea; }
+.pz-miss { position: absolute; inset: 0; background: #d9484899; pointer-events: none; animation: pz-shake 0.35s; }
+@keyframes pz-shake { 25% { transform: translateX(-8%); } 75% { transform: translateX(8%); } }
+@media (prefers-reduced-motion: reduce) { .pz-miss { animation: none; } }
 `;
 const size = "max(34px, min(calc((100vw - 64px - var(--side, 0px)) / 8), calc((100vh - 120px) / 8), 80px))";
 
@@ -38,7 +64,7 @@ export default function Puzzles({ profile, loggedIn, onSelect }) {
   const puzzle = PUZZLES[index];
   const [played, setPlayed] = useState([]);
   const [selected, setSelected] = useState(null);
-  const [wrong, setWrong] = useState(false);
+  const [wrong, setWrong] = useState(null); // { square, n } of the last miss
   const [hint, setHint] = useState(false);
   const [showing, setShowing] = useState(false);
 
@@ -57,7 +83,7 @@ export default function Puzzles({ profile, loggedIn, onSelect }) {
   function restart() {
     setPlayed([]);
     setSelected(null);
-    setWrong(false);
+    setWrong(null);
     setHint(false);
     setShowing(false);
     cancelPromotion();
@@ -78,10 +104,15 @@ export default function Puzzles({ profile, loggedIn, onSelect }) {
     return () => clearTimeout(id);
   }, [played, showing, puzzle]);
 
-  // The streak only counts the daily puzzle, solved without seeing the answer
+  // Remembers solved puzzles. The streak only counts the daily one, without seeing the answer
   useEffect(() => {
-    if (!solved || showing || mode !== "daily" || saved.last === today()) return;
-    save({ last: today(), streak: saved.last === today() - 1 ? saved.streak + 1 : 1 });
+    if (!solved || showing) return;
+    const values = { done: [...new Set([...(saved.done ?? []), index])] };
+    if (mode === "daily" && saved.last !== today()) {
+      values.last = today();
+      values.streak = saved.last === today() - 1 ? saved.streak + 1 : 1;
+    }
+    save(values);
   }, [solved]);
 
   function tryMove(from, to, piece) {
@@ -92,9 +123,9 @@ export default function Puzzles({ profile, loggedIn, onSelect }) {
     setHint(false);
     // Any checkmate counts, even a different one from the stored answer
     if (uci === puzzle.line[played.length] || next.isCheckmate()) {
-      setWrong(false);
+      setWrong(null);
       setPlayed([...played, uci]);
-    } else setWrong(true);
+    } else setWrong({ square: to, n: (wrong?.n ?? 0) + 1 });
   }
 
   function click(square) {
@@ -112,23 +143,28 @@ export default function Puzzles({ profile, loggedIn, onSelect }) {
   if (me === "b") cells.reverse();
   const hinted = hint ? puzzle.line[played.length]?.slice(0, 2) : null;
   const streak = saved.last >= today() - 1 ? saved.streak : 0;
-  const [tone, status] = solved ? ["good", showing ? "That was the solution." : "Solved! Checkmate."]
-    : showing ? ["", "Playing the solution..."]
+  const done = saved.done ?? [];
+  const moves = Math.ceil(played.length / 2);
+  const goTo = i => { restart(); save({ next: i }); };
+  const lastMove = chess.history({ verbose: true }).at(-1);
+  const [tone, status] = solved ? ["good", showing ? "That was the solution." : "Checkmate. Puzzle solved."]
+    : showing ? ["", "Playing the solution…"]
     : wrong ? ["bad", "Not that one. Try again."]
     : played.length ? ["good", "Good move. Keep going."]
-    : ["", `${me === "w" ? "White" : "Black"} to move.`];
+    : ["", "Find the winning move."];
 
   return (
     <GameShell profile={profile} loggedIn={loggedIn} active="puzzles" onSelect={onSelect}>
       <style>{css}</style>
       <div className="pz">
-        <div style={{ display: "grid", gridTemplateColumns: `repeat(8, ${size})`, border: "5px solid #262a2d", position: "relative" }}>
+        <div className="pz-board" style={{ display: "grid", gridTemplateColumns: `repeat(8, ${size})`, position: "relative" }}>
           {cells.map(({ piece, square, light }, i) => (
             <div key={square} className="cg-wrap" {...squareProps(square, click, myTurn && piece?.color === me)} style={{
               width: size, height: size, position: "relative", display: "flex", cursor: "pointer", touchAction: "none", userSelect: "none",
-              background: wood(light, selected === square || hinted === square || promotion?.from === square || promotion?.to === square)
+              background: wood(light, selected === square || hinted === square || promotion?.from === square || promotion?.to === square || lastMove?.from === square || lastMove?.to === square)
             }}>
               <Square piece={piece} square={square} index={i} light={light} dot={targets.includes(square)} />
+              {wrong?.square === square && <span key={wrong.n} className="pz-miss" />}
             </div>
           ))}
           {promotion && <PromotionPicker chess={chess} move={promotion} flipped={me === "b"} onCancel={cancelPromotion}
@@ -136,24 +172,57 @@ export default function Puzzles({ profile, loggedIn, onSelect }) {
         </div>
 
         <section className="pz-panel">
-          <h2>Mate in {puzzle.n}</h2>
-          <div style={{ color: "#aaa" }}>{mode === "daily" ? "Today’s puzzle" : `Puzzle ${index + 1} of ${PUZZLES.length}`} · 🔥 {streak} day streak</div>
           <div className="pz-tabs">
-            {[["daily", "Daily"], ["practice", "Practice"]].map(([id, label]) => (
+            {[["daily", "Daily puzzle"], ["practice", "Practice"]].map(([id, label]) => (
               <button key={id} aria-pressed={mode === id} onClick={() => { restart(); setMode(id); }}>{label}</button>
             ))}
+          </div>
+          <div className="pz-head">
+            <span className="pz-side" style={{ background: me === "w" ? "#f2f0ea" : "#08090a" }} />
+            <div>
+              <h2>{me === "w" ? "White" : "Black"} to move</h2>
+              <div className="pz-sub">Mate in {puzzle.n}{mode === "practice" && `, puzzle ${index + 1} of ${PUZZLES.length}`}</div>
+            </div>
+          </div>
+          <div className="pz-track" role="img" aria-label={`${moves} of ${puzzle.n} moves played`}>
+            {Array.from({ length: puzzle.n }, (_, i) => <span key={i} className={i < moves ? "on" : ""} />)}
           </div>
           <div className={`pz-status ${tone}`} role="status">{status}</div>
           <div className="pz-actions">
             <button disabled={!myTurn} onClick={() => setHint(true)}>Hint</button>
-            <button disabled={solved || showing} onClick={() => { setShowing(true); setSelected(null); setHint(false); }}>Solution</button>
+            <button disabled={solved || showing} onClick={() => { setShowing(true); setSelected(null); setHint(false); setWrong(null); }}>Solution</button>
             <button disabled={!played.length && !wrong} onClick={restart}>Retry</button>
           </div>
-          {mode === "practice" && (
-            <div className="pz-actions">
-              <button className="go" onClick={() => { restart(); save({ next: (index + 1) % PUZZLES.length }); }}>Next puzzle</button>
-            </div>
-          )}
+          {mode === "practice" && <button className="go" onClick={() => goTo((index + 1) % PUZZLES.length)}>Next puzzle</button>}
+          <div className="pz-foot">
+            {mode === "daily" ? (
+              <>
+                <div className="pz-row">Daily streak <b>{streak} {streak === 1 ? "day" : "days"}</b></div>
+                <div className="pz-week">
+                  {Array.from({ length: 7 }, (_, i) => {
+                    const day = today() - 6 + i;
+                    const on = streak > 0 && day <= saved.last && day > saved.last - streak;
+                    return (
+                      <div key={day}>
+                        <i className={`${on ? "on" : ""} ${i === 6 ? "now" : ""}`} />
+                        {new Date(day * 86400000).toLocaleDateString("en", { weekday: "narrow", timeZone: "UTC" })}
+                      </div>
+                    );
+                  })}
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="pz-row">Solved <b>{done.length} of {PUZZLES.length}</b></div>
+                <div className="pz-list">
+                  {PUZZLES.map((_, i) => (
+                    <button key={i} className={done.includes(i) ? "done" : ""} aria-current={i === index}
+                      aria-label={`Puzzle ${i + 1}${done.includes(i) ? ", solved" : ""}`} onClick={() => goTo(i)}>{i + 1}</button>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
         </section>
       </div>
     </GameShell>
