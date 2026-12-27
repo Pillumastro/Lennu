@@ -20,7 +20,7 @@ const key = game => game.fen().split(" ").slice(0, 4).join(" ");
 // Shows the last named position reached, so move order does not matter
 export function OpeningName({ moves }) {
   const [data] = useOpenings();
-  const names = useMemo(() => new Map(data?.map(([eco, name, , k]) => [k, [eco, name]])), [data]);
+  const names = useMemo(() => new Map(data?.map(([eco, name, line, k]) => [k, [eco, name, line]])), [data]);
   const game = new Chess();
   let found;
   for (const move of moves) {
@@ -30,6 +30,8 @@ export function OpeningName({ moves }) {
   if (!found) return null;
   return <p style={{ margin: "10px auto", maxWidth: 320, fontWeight: "bold" }}>
     {found[1]} <span style={{ color: "#888", fontWeight: "normal" }}>{found[0]}</span>
+    <a href={`/?opening=${encodeURIComponent(found[2])}`} target="_blank" rel="noopener" title="Openings" aria-label={`About the ${found[1]} (opens in a new tab)`}
+      style={{ marginLeft: 8, padding: "3px 8px", borderRadius: 6, background: "#343a40", textDecoration: "none" }}>📖</a>
   </p>;
 }
 
