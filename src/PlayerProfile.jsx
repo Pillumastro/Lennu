@@ -3,6 +3,8 @@ import { supabase } from "./supabase";
 import Review from "./Review";
 import Avatar from "./Avatar";
 import Flag from "./Flag";
+import PlayerTags from "./PlayerTags";
+import { cardLook, usePerks } from "./perks";
 
 const back = { position: "fixed", inset: 0, background: "#000a", display: "flex", justifyContent: "center", alignItems: "center", padding: 20, zIndex: 10 };
 const card = { background: "#1c2023", color: "white", borderRadius: 14, padding: 28, width: "100%", maxWidth: 320, maxHeight: "90vh", overflowY: "auto", boxSizing: "border-box", textAlign: "center", fontFamily: "Arial, sans-serif" };
@@ -12,6 +14,7 @@ export default function PlayerProfile({ player, onClose, onEdit, noGames }) {
   const [games, setGames] = useState(null);
   const [limit, setLimit] = useState(10);
   const [review, setReview] = useState(null);
+  const look = cardLook(usePerks(player.id));
 
   useEffect(() => {
     if (noGames) return;
@@ -43,9 +46,9 @@ export default function PlayerProfile({ player, onClose, onEdit, noGames }) {
 
   return (
     <div style={back} onClick={onClose}>
-      <div role="dialog" aria-modal="true" style={card} onClick={e => e.stopPropagation()}>
+      <div role="dialog" aria-modal="true" className={look.className} style={{ ...card, ...look.style }} onClick={e => e.stopPropagation()}>
         <Avatar profile={player} size={120} />
-        <h2 style={{ color: "white", margin: "14px 0 4px" }}>{player.username} <Flag code={player.country} /></h2>
+        <h2 style={{ color: "white", margin: "14px 0 4px" }}>{player.username}<PlayerTags id={player.id} size={22} /> <Flag code={player.country} /></h2>
         <p style={{ color: "#81b64c", fontSize: 22 }}>{player.elo} ELO</p>
         {player.bio && <p style={{ color: "#aaa", marginTop: 8 }}>{player.bio}</p>}
         <p style={{ color: "#aaa", marginTop: 8 }}>

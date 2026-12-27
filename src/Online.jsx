@@ -1,5 +1,6 @@
 import { OpeningName } from "./Openings";
 import Logo from "./Logo";
+import PlayerTags from "./PlayerTags";
 import Review from "./Review";
 import ResignButton from "./ResignButton";
 import { useState, useEffect } from "react";
@@ -32,6 +33,7 @@ function PlayerBar({ player, side, onOpen, time }) {
         style={{ background: "none", border: "none", color: "white", fontSize: 16, cursor: player ? "pointer" : "default", display: "inline-flex", alignItems: "center", gap: 10 }}>
         <Avatar profile={player} size={40} />
         {player ? `${player.username} (${player.elo})` : side ? "Waiting..." : "Opponent"}
+        {player && <PlayerTags id={player.id} />}
         <Flag code={player?.country} />
         <span style={{ color: "#aaa" }}>{side}</span>
       </button>

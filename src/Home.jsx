@@ -47,6 +47,7 @@ export const css = `
 .side .me b { padding: 0; color: white; font-size: 14px; white-space: normal; overflow: visible; overflow-wrap: anywhere; }
 .side .tools .upgrade { width: auto; padding: 0 12px; font-size: 14px; border: 1px solid #2f7bff; color: #8fb8ff; }
 .side .tools .upgrade:hover:enabled { background: #2f7bff; color: white; }
+.side .tools .member { display: flex; align-items: center; justify-content: center; }
 .notes { background: #22272b; border: 1px solid #333a3f; border-radius: 8px; padding: 12px; font-size: 14px; color: #aaa; }
 .me > span:last-child { min-width: 0; }
 .me b, .me small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }

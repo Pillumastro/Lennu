@@ -1,5 +1,6 @@
 import Avatar from "./Avatar";
 import Flag from "./Flag";
+import PlayerTags from "./PlayerTags";
 
 // The bot is a knight drawn in the same white outline style as the 1Chess rook
 function Knight() {
@@ -18,7 +19,7 @@ export default function BotPlayer({ bot, profile, elo }) {
       {bot ? <Knight /> : <Avatar profile={profile} size={44} />}
       <div>
         <div style={{ fontWeight: "bold" }}>
-          {bot ? "Stockfish" : profile?.username ?? "You"} {!bot && <Flag code={profile?.country} />}
+          {bot ? "Stockfish" : profile?.username ?? "You"} {!bot && <PlayerTags id={profile?.id} />} {!bot && <Flag code={profile?.country} />}
         </div>
         {elo != null && <div style={{ color: "#aaa", fontSize: 14 }}>{elo} ELO</div>}
       </div>

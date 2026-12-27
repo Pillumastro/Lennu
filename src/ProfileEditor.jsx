@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { supabase } from "./supabase";
 import Logo from "./Logo";
 import Avatar from "./Avatar";
+import { usePerks } from "./perks";
 import { PRESETS } from "./avatarData";
 
 const VIEW = 260; // size of the crop circle
@@ -58,6 +59,7 @@ export default function ProfileEditor({ profile, onSaved, onClose }) {
   const drag = useRef(null);
   const input = useRef(null);
   const url = choice?.url;
+  const perks = usePerks(profile.id);
 
   useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, [url]);
 
@@ -144,6 +146,7 @@ export default function ProfileEditor({ profile, onSaved, onClose }) {
       <div style={{ display: "flex", marginBottom: 12 }}><Logo onHome={onClose} /></div>
       <div style={{ maxWidth: 420, margin: "auto" }}>
         <h2 style={{ color: "white", marginBottom: 20 }}>Edit Profile Picture</h2>
+        {perks?.gif_path && <p style={{ color: "#aaa" }}>Others see your GIF instead of this picture. Remove it in Customize to change that.</p>}
 
         {choice?.img ? (
           <>
@@ -170,7 +173,7 @@ export default function ProfileEditor({ profile, onSaved, onClose }) {
             <p style={{ color: "#aaa", fontSize: 14 }}>Drag the picture to position it.</p>
           </>
         ) : (
-          <Avatar profile={preview} size={VIEW} />
+          <Avatar profile={preview} size={VIEW} perks={null} />
         )}
 
         <input ref={input} type="file" accept={TYPES.join(",")} onChange={pickFile} style={{ display: "none" }} />

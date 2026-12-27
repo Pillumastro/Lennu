@@ -1,3 +1,4 @@
+import PlanBadge from "./PlanBadge";
 import { useState } from "react";
 import Logo from "./Logo";
 import { SPEEDS, getSpeed, setSpeed } from "./slide";
@@ -14,7 +15,7 @@ export default function Settings({ onBack, loggedIn, onLogout }) {
         <Logo onHome={onBack} />
         <h2 style={{ color: "white", margin: "12px 0" }}>Settings</h2>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, background: "#1c2023", borderRadius: 10, padding: 14, marginBottom: 20 }}>
-          <span>Your plan: <b>{plan ? PLAN_NAMES[plan] : "…"}</b></span>
+          <span>Your plan: <PlanBadge plan={plan} /> <b>{plan ? PLAN_NAMES[plan] : "…"}</b></span>
           <button style={{ ...button, padding: "9px 14px", background: plan === "free" ? "#2f7bff" : "#343a40" }} onClick={openPricing}>{plan === "free" ? "Upgrade" : "See plans"}</button>
         </div>
         <p style={{ marginBottom: 10 }}>Piece movement speed</p>

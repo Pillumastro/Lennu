@@ -1,3 +1,6 @@
+import PlayerTags from "./PlayerTags";
+import Customize from "./Customize";
+import { cardLook, usePerks } from "./perks";
 import Avatar from "./Avatar";
 import Flag, { CountrySelect } from "./Flag";
 import Logo from "./Logo";
@@ -125,6 +128,8 @@ export default function Profile({ profile, onSaved, onSelect, onLogout }) {
   const [player, setPlayer] = useState(null);
   const id = profile.id;
   const plan = usePlan();
+  const perks = usePerks(id);
+  const look = cardLook(perks);
 
   useEffect(() => {
     let active = true;
@@ -149,6 +154,13 @@ export default function Profile({ profile, onSaved, onSelect, onLogout }) {
 
   const close = () => setMode("");
   if (mode === "picture") return <ProfileEditor profile={profile} onSaved={onSaved} onClose={close} />;
+  if (mode === "customize") return (
+    <div className="dash">
+      <style>{css + tabCss}</style>
+      <SideBar profile={profile} loggedIn active="profile" onSelect={onSelect} onLogout={onLogout} />
+      <main><Customize profile={profile} onClose={close} /></main>
+    </div>
+  );
   if (mode === "form") return <ProfileForm profile={profile} onSaved={onSaved} onBack={close} />;
   if (review) return <Review pgn={review.pgn} color={review.color} onClose={() => setReview(null)} />;
 
@@ -183,16 +195,17 @@ export default function Profile({ profile, onSaved, onSelect, onLogout }) {
       <style>{css + tabCss}</style>
       <SideBar profile={profile} loggedIn active="profile" onSelect={onSelect} onLogout={onLogout} />
       <main>
-        <header className="pbox phead">
+        <header className={`pbox phead ${look.className ?? ""}`} style={look.style}>
           <Avatar profile={profile} size={104} />
           <div>
-            <h1>{profile.username} <Flag code={profile.country} /></h1>
+            <h1>{profile.username} <PlayerTags id={id} size={28} /> <Flag code={profile.country} /></h1>
             <b style={{ color: "#81b64c", fontSize: 22 }}>{profile.elo} ELO</b>
             {profile.joined_at && <p>Joined {day(profile.joined_at)}</p>}
             {profile.bio && <p>{profile.bio}</p>}
             <p>Plan: <b>{plan ? PLAN_NAMES[plan] : "…"}</b></p>
           </div>
           {plan && <button className="pbtn" style={plan === "free" ? { background: "#2f7bff" } : undefined} onClick={() => onSelect("pricing")}>{plan === "free" ? "Upgrade" : "See plans"}</button>}
+          <button className="pbtn" onClick={() => setMode("customize")}>Customize</button>
           <button className="pbtn" onClick={() => setMode("picture")}>Edit picture</button>
           <button className="pbtn" onClick={() => setMode("form")}>Edit profile</button>
         </header>

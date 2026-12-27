@@ -1,3 +1,4 @@
+import PlanBadge from "./PlanBadge";
 import Logo from "./Logo";
 import { PLAN_NAMES, usePlan } from "./plan";
 import "./pricing.css";
@@ -8,9 +9,9 @@ const PLANS = [
     "Unlimited online play", "All 13 Stockfish levels", "3 full game reviews a day", "All your game history"] },
   { id: "plus", price: "€2.99", line: "Study without limits", features: [
     "Everything in Free", "Unlimited game reviews", "Opening explanations",
-    ["Advanced stats and graphs"], ["Themes and profile decorations"], ["More daily puzzles"]] },
+    ["Advanced stats and graphs"], "Profile colours, badge colours and name emoji", ["More daily puzzles"]] },
   { id: "premium", price: "€4.99", line: "A plan to improve", features: [
-    "Everything in Plus", ["Deep Stockfish analysis"], ["Accuracy and weakness reports"],
+    "Everything in Plus", "GIF picture, animated ring and moving background", ["Deep Stockfish analysis"], ["Accuracy and weakness reports"],
     ["Opening statistics"], ["Analysis archive and PGN downloads"], ["Improvement dashboard"]] }
 ];
 
@@ -31,7 +32,8 @@ const ROWS = [
   ["Advanced stats and graphs", N, S, S],
   ["History filters", N, S, S],
   ["More board and piece themes", N, S, S],
-  ["Profile decorations", N, S, S],
+  ["Profile colours, badge colours and emoji", N, Y, Y],
+  ["GIF picture, animated ring, moving background", N, N, Y],
   ["Opening explorer", N, S, S],
   ["More daily puzzles", N, S, S],
   ["Deep Stockfish analysis", N, N, S],
@@ -63,7 +65,7 @@ export default function Pricing({ loggedIn, onBack }) {
         <div className="pr-cards">
           {PLANS.map(p => (
             <section key={p.id} className={`pr-card${p.id === "plus" ? " featured" : ""}`}>
-              <h2>{PLAN_NAMES[p.id]}</h2>
+              <h2><PlanBadge plan={p.id} size={28} /> {PLAN_NAMES[p.id]}</h2>
               <div className="pr-price">{p.price}{p.id !== "free" && <small> / month</small>}</div>
               <p>{p.line}</p>
               <ul>
