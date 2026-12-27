@@ -46,8 +46,8 @@ export function Captured({ chess, color }) {
       {taken.map((type, i) => (
         // Pieces of the same kind overlap a little
         <span key={i} className="cg-wrap" style={{ width: 20, height: 20, display: "inline-block", marginLeft: type === taken[i - 1] ? -9 : 0 }}>
-          {/* The white art turned inside out: only a faded light outline shows on the dark page */}
-          <piece className={`${NAMES[type]} white`} style={{ display: "block", width: "100%", height: "100%", backgroundSize: "cover", filter: "invert(1)", mixBlendMode: "screen", opacity: 0.6 }} />
+          {/* The captured side's own colour, slightly faded. Black pieces get a light edge to show on the dark page */}
+          <piece className={`${NAMES[type]} ${color === "w" ? "black" : "white"}`} style={{ display: "block", width: "100%", height: "100%", backgroundSize: "cover", filter: color === "w" ? "drop-shadow(0 0 1px #ddd) drop-shadow(0 0 1px #aaa)" : "none", opacity: 0.75 }} />
         </span>
       ))}
       {lead > 0 && <span style={{ marginLeft: 6, color: "#999", fontSize: 14 }}>+{lead}</span>}
