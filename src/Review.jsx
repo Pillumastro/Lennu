@@ -187,7 +187,7 @@ function ReviewScreen({ pgn, color = "w", onClose, left }) {
   if (flip) cells.reverse();
   const side = c => <div className="rv-side"><i className={c} />{c === "w" ? "White" : "Black"}</div>;
   const move = i => moves[i] ? (
-    <button className={`rv-move${["Inaccuracy", "Mistake", "Blunder"].includes(kinds[i]) ? ` ${kinds[i].toLowerCase()}` : ""}`} aria-current={ply === i + 1 || undefined} onClick={() => go(i + 1)}>
+    <button className={`rv-move${["Brilliant", "Inaccuracy", "Mistake", "Blunder"].includes(kinds[i]) ? ` ${kinds[i].toLowerCase()}` : ""}`} aria-current={ply === i + 1 || undefined} onClick={() => go(i + 1)}>
       {moves[i].san}{["Book", "Brilliant", "Great", "Inaccuracy", "Mistake", "Blunder"].includes(kinds[i]) && <Badge kind={kinds[i]} />}
     </button>
   ) : <span />;

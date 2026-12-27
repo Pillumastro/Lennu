@@ -25,7 +25,7 @@
 .rv-arrow polygon { fill: #2f9fd8; }
 .rv-badge { display: inline-grid; place-items: center; flex: none; width: 19px; height: 19px; border-radius: 50%; color: #fff; font: 800 10px/1 system-ui, sans-serif; }
 .rv-square .rv-badge { position: absolute; top: -5px; right: -5px; width: calc(var(--sq) * .36); height: calc(var(--sq) * .36); font-size: calc(var(--sq) * .18); box-shadow: 0 1px 4px #0009; z-index: 3; pointer-events: none; }
-.rv-square .rv-badge[title="Brilliant"] { box-shadow: 0 0 0 2px #fff, 0 0 12px 3px #1fc9c0; }
+.rv-square .rv-badge[title="Brilliant"] { box-shadow: 0 0 0 2px #fff, 0 0 12px 3px #2dffe3; }
 .rv aside { flex: 1 1 300px; max-width: 380px; min-width: 0; background: #1b1e21; border-radius: 10px; padding: 14px; }
 .rv-status { color: #9aa5ad; font-size: 13px; }
 .rv progress { display: block; width: 100%; height: 4px; margin-top: 6px; accent-color: #81b64c; }
@@ -39,13 +39,16 @@
 .rv-pair > span:first-child { color: #7d868e; }
 .rv .rv-move { display: flex; justify-content: space-between; align-items: center; background: none; padding: 5px 8px; }
 .rv .rv-move[aria-current] { background: #81b64c; color: #111; font-weight: 700; }
-/* Inaccuracies, mistakes and blunders: tinted move, outlined when selected */
-.rv .rv-move.inaccuracy { background: #e6c654; color: #111; }
-.rv .rv-move.mistake { background: #ec9d5c; color: #111; }
-.rv .rv-move.blunder { background: #ec7d79; color: #111; }
-.rv .rv-move.inaccuracy[aria-current] { box-shadow: inset 0 0 0 2px #7d6408; }
-.rv .rv-move.mistake[aria-current] { box-shadow: inset 0 0 0 2px #8a4710; }
-.rv .rv-move.blunder[aria-current] { box-shadow: inset 0 0 0 2px #8f1410; }
+/* Brilliant moves, inaccuracies, mistakes and blunders: glowing coloured text, grey when selected */
+.rv .rv-move.brilliant { --mark: #2dffe3; }
+.rv .rv-move.inaccuracy { --mark: #fff03d; }
+.rv .rv-move.mistake { --mark: #ffae2b; }
+.rv .rv-move.blunder { --mark: #ff4d6d; }
+.rv .rv-move:is(.brilliant, .inaccuracy, .mistake, .blunder) { color: var(--mark); font-weight: 600; text-shadow: 0 0 8px color-mix(in srgb, var(--mark) 55%, transparent); }
+.rv .rv-move:is(.brilliant, .inaccuracy, .mistake, .blunder)[aria-current] { background: #30363d; font-weight: 700; }
+.rv-badge:is([title="Brilliant"], [title="Inaccuracy"], [title="Mistake"], [title="Blunder"]) { text-shadow: none; }
+.rv-badge:is([title="Brilliant"], [title="Inaccuracy"], [title="Mistake"], [title="Blunder"]) svg { stroke: #111315; }
+.rv-move .rv-badge:is([title="Brilliant"], [title="Inaccuracy"], [title="Mistake"], [title="Blunder"]) { box-shadow: 0 0 8px color-mix(in srgb, var(--mark) 55%, transparent); }
 .rv-better { display: grid; gap: 4px; margin-top: 8px; }
 .rv .rv-better button { display: flex; justify-content: space-between; font-weight: 600; }
 .rv .rv-better button[aria-pressed="true"] { background: #2f7fae; }
