@@ -3,9 +3,9 @@ import { supabase } from "./supabase";
 
 export const BADGE_COLOURS = { green: "#8fe03a", blue: "#4aa3ff", purple: "#b57bff", gold: "#f5b830", red: "#ff6464" };
 export const PREMIUM_BADGES = ["gold", "red"];
-export const THEMES = { forest: "#1f5c3e", ocean: "#1b4f7a", violet: "#4b2f7a", ember: "#7a3320" };
 export const EMOJIS = ["🔥", "⚡", "🎯", "🧠", "🚀", "🌟", "🐉", "🦊", "🐺", "🎩", "🍀", "😎"];
 export const gifUrl = path => supabase.storage.from("avatar-gifs").getPublicUrl(path).data.publicUrl;
+export const bannerUrl = path => supabase.storage.from("banner-gifs").getPublicUrl(path).data.publicUrl;
 
 // What each player's plan lets others see. Lookups made at the same moment share one request.
 const cache = new Map(), listeners = new Set();
@@ -44,13 +44,4 @@ export function usePerks(id) {
     return () => { listeners.delete(update); };
   }, [id]);
   return cache.get(id)?.value ?? null;
-}
-
-// Class and colour for a themed or moving profile card (the chessboard skin in perks.css)
-export function cardLook(perks) {
-  if (!perks?.theme && !perks?.background) return {};
-  return {
-    className: perks.background ? "skin skin-moving" : "skin",
-    style: { "--skin": THEMES[perks.theme] ?? "#6b4a12" }
-  };
 }

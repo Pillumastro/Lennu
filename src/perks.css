@@ -2,16 +2,8 @@
 .perk-ring::before { content: ""; position: absolute; inset: 0; border-radius: 50%; animation: perk-spin 4s linear infinite;
   background: conic-gradient(#8a5a12, #ffe9a6, #c98f2b, #6e470c, #f3c65c, #fff6d5, #8a5a12); }
 .perk-ring > * { position: relative; }
-/* Chessboard skin: squares in the chosen colour that fade into the card */
-.skin { position: relative; isolation: isolate; overflow: hidden; }
-.skin::before { content: ""; position: absolute; inset: 0 -56px -56px 0; z-index: -1;
-  background: repeating-conic-gradient(color-mix(in srgb, var(--skin) 80%, transparent) 0 25%, color-mix(in srgb, var(--skin) 30%, transparent) 0 50%) 0 0 / 56px 56px;
-  -webkit-mask-image: linear-gradient(115deg, #000 0%, rgba(0,0,0,.55) 40%, transparent 85%); mask-image: linear-gradient(115deg, #000 0%, rgba(0,0,0,.55) 40%, transparent 85%); }
-.skin-moving::before { animation: skin-walk 5s linear infinite; }
 @keyframes perk-spin { to { transform: rotate(360deg); } }
-@keyframes skin-walk { to { transform: translate(-56px, -56px); } }
-.skin-moving::before { inset: 0 -56px -56px 0; }
-@media (prefers-reduced-motion: reduce) { .perk-ring::before, .skin-moving::before { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .perk-ring::before { animation: none; } }
 
 /* Customize: player card beside a compact control panel */
 .cz { max-width: 760px; margin: 0 auto; color: #eee; text-align: left; }
@@ -25,7 +17,6 @@
 
 .cz-card { background: #1f2327; border: 1px solid #2e343a; border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; }
 .cz-art { height: 96px; background: #2a3036; }
-.cz-art.skin { background: #1b1f22; }
 .cz-who { padding: 0 18px 16px; margin-top: -44px; position: relative; flex: 1; }
 .cz-who .perk-ring, .cz-who > img, .cz-who > span:first-child { box-shadow: 0 0 0 4px #1f2327; }
 .cz-name { display: flex; align-items: center; gap: 7px; margin-top: 12px; font-size: 19px; font-weight: bold; overflow-wrap: anywhere; }
@@ -51,7 +42,6 @@
   linear-gradient(var(--m),var(--m)) 0 100%/10px 2px, linear-gradient(var(--m),var(--m)) 0 100%/2px 10px,
   linear-gradient(var(--m),var(--m)) 100% 100%/10px 2px, linear-gradient(var(--m),var(--m)) 100% 100%/2px 10px, #2f3a26;
   background-repeat: no-repeat; }
-.cz-chip { width: 20px; height: 20px; border-radius: 2px; background: repeating-conic-gradient(var(--c) 0 25%, color-mix(in srgb, var(--c) 55%, #000) 0 50%) 0 0 / 10px 10px; }
 
 .cz .cz-switch { display: flex; width: 100%; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; text-align: left; border-bottom: 1px solid #2a3036; }
 .cz-switch b { display: block; font-size: 14px; }
@@ -62,6 +52,10 @@
 .cz-switch[aria-checked="true"] i::after { transform: translateX(14px); }
 
 .cz .cz-small { padding: 7px 14px; border-radius: 6px; background: #30363c; font-size: 13px; font-weight: bold; }
+.cz-file { cursor: pointer; }
+.cz-file.off { cursor: not-allowed; opacity: .35; }
+.cz-file input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.cz-file:focus-within { outline: 2px solid #4aa3ff; outline-offset: 2px; }
 .cz-bar { display: flex; justify-content: flex-end; align-items: center; gap: 12px; padding: 10px 14px; border-top: 1px solid #2e343a; font-size: 13px; }
 .cz-bar [role="status"] { margin-right: auto; color: #8b9198; }
 .cz .cz-save { padding: 8px 18px; border-radius: 6px; background: #81b64c; font-size: 13px; font-weight: bold; }

@@ -1,6 +1,7 @@
 import PlayerTags from "./PlayerTags";
 import Customize from "./Customize";
-import { cardLook, usePerks } from "./perks";
+import Banner from "./Banner";
+import { usePerks } from "./perks";
 import Avatar from "./Avatar";
 import Flag, { CountrySelect } from "./Flag";
 import Logo from "./Logo";
@@ -129,7 +130,6 @@ export default function Profile({ profile, onSaved, onSelect, onLogout }) {
   const id = profile.id;
   const plan = usePlan();
   const perks = usePerks(id);
-  const look = cardLook(perks);
 
   useEffect(() => {
     let active = true;
@@ -195,7 +195,8 @@ export default function Profile({ profile, onSaved, onSelect, onLogout }) {
       <style>{css + tabCss}</style>
       <SideBar profile={profile} loggedIn active="profile" onSelect={onSelect} onLogout={onLogout} />
       <main>
-        <header className={`pbox phead ${look.className ?? ""}`} style={look.style}>
+        <header className="pbox phead">
+          <Banner path={perks?.banner_path} height={160} style={{ borderRadius: 8, flexBasis: "100%" }} />
           <Avatar profile={profile} size={104} />
           <div>
             <h1>{profile.username} <PlayerTags id={id} size={28} /> <Flag code={profile.country} /></h1>
