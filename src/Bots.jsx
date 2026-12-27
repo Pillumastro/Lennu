@@ -50,7 +50,7 @@ function ColourPicker({ value, onChange, labelled }) {
 const NAMES = { K: "king", Q: "queen", R: "rook", B: "bishop", N: "knight", P: "pawn" };
 
 // One move in the history: the piece that moved, then where it went
-function Move({ san, white, latest }) {
+function Move({ san, white, latest, onClick }) {
   if (!san) return <span />;
   const castle = san[0] === "O";
   const letter = castle ? "K" : NAMES[san[0]] ? san[0] : "P"; // pawn moves start with a lowercase file
@@ -58,7 +58,7 @@ function Move({ san, white, latest }) {
   const to = san.replace(/[+#]/g, "").replace(/=.*/, "").slice(-2);
   const label = castle ? "King castles" : `${NAMES[letter]} ${san.includes("x") ? "takes" : "to"} ${to}`;
   return (
-    <span className="bp-move" aria-current={latest || undefined} title={label} aria-label={label}>
+    <span className="bp-move" role="button" tabIndex={0} style={{ cursor: "pointer" }} onClick={onClick} onKeyDown={e => e.key === "Enter" && onClick()} aria-current={latest || undefined} title={label} aria-label={label}>
       {/* The same piece art as the board */}
       <span className="cg-wrap bp-piece" aria-hidden="true"><piece className={`${NAMES[letter]} ${white ? "white" : "black"}`} /></span>
       {rest}
@@ -67,7 +67,7 @@ function Move({ san, white, latest }) {
 }
 
 // Scrolls to the newest move by itself
-function MoveList({ moves }) {
+function MoveList({ moves, at, onPick }) {
   const box = useRef(null);
   useEffect(() => { box.current.scrollTop = box.current.scrollHeight; }, [moves.length]);
   return (
@@ -76,8 +76,8 @@ function MoveList({ moves }) {
       {moves.map((san, i) => i % 2 ? null : (
         <div key={i} className="bp-row">
           <span className="bp-number">{i / 2 + 1}.</span>
-          <Move san={san} white latest={i === moves.length - 1} />
-          <Move san={moves[i + 1]} latest={i + 1 === moves.length - 1} />
+          <Move san={san} white latest={at === i + 1} onClick={() => onPick(i + 1)} />
+          <Move san={moves[i + 1]} latest={at === i + 2} onClick={() => onPick(i + 2)} />
         </div>
       ))}
     </div>
@@ -123,7 +123,7 @@ export default function Bots({ onExit, profile, menu }) {
       if (userId) recordBotGame({ id: gameId, userId, elo, color, result, pgn: copy.pgn(), date: Date.now() });
     });
   }, [started, over, gameId, history]);
-  const { view, past: browsing, live } = useBrowse(game, { gameId, off: !started || reviewing });
+  const { view, past: browsing, live, at, goTo } = useBrowse(game, { gameId, off: !started || reviewing });
   const past = browsing && !promotion;
   const board = past ? view : game;
   useMoveSound(board);
@@ -283,7 +283,7 @@ export default function Bots({ onExit, profile, menu }) {
           </div>
           <div className="bp-history">
             <div className="bp-opening"><OpeningName moves={game.history()} /></div>
-            <MoveList moves={game.history()} />
+            <MoveList moves={game.history()} at={at} onPick={goTo} />
           </div>
           {over && history.length > 0 && <button className="bp-button bp-primary" onClick={() => setReviewing(true)}>Review game</button>}
           {failed && <button className="bp-button" onClick={() => setFailed(false)}>Try again</button>}

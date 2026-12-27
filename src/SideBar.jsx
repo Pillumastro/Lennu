@@ -16,7 +16,7 @@ export default function SideBar({ profile, loggedIn, active, onSelect }) {
   const [open, setOpen] = useState("");
   const plan = usePlan();
   const perks = usePerks(profile?.id);
-  const links = [["online", "Play online", !loggedIn], ["bots", "Bots"], ["board", "Practice"], ["openings", "Openings"],
+  const links = [["online", "Play online", !loggedIn], ["bots", "Bots"], ["puzzles", "Puzzles"], ["board", "Practice"], ["openings", "Openings"],
     ["history", "History", !loggedIn], ["stats", "Stats", !loggedIn], ["profile", "Profile", !profile]];
 
   return (

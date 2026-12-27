@@ -30,7 +30,7 @@ export function useBrowse(chess, { gameId, off }) {
     view = new Chess();
     moves.slice(0, ply).forEach(m => view.move({ from: m.from, to: m.to, promotion: m.promotion }));
   }
-  return { view, past, live: () => setPly(null) };
+  return { view, past, live: () => setPly(null), at: past ? ply : length, goTo: n => setPly(n >= length ? null : n) };
 }
 
 const NAMES = { p: "pawn", n: "knight", b: "bishop", r: "rook", q: "queen" };

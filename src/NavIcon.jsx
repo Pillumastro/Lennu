@@ -12,6 +12,7 @@ const ICONS = {
   bots: <>
     <path d="M11 37H33V33H31C31 28 34 25 34 19C34 12 29 8 23 8L21 4L18 9C14 11 12 16 8 21L11 26L16 23L21 22C20 27 13 29 14 33H11Z" transform="translate(-2 -2) scale(0.82)" fill="none" stroke="#fff" strokeWidth="3" strokeLinejoin="round" />
   </>,
+  puzzles: <path d="M5 9h7a4 4 0 1 1 8 0h7v7a4 4 0 1 0 0 8v5H5v-6a4 4 0 1 0 0-8z" fill="#ff8a65" />,
   board: <>
     <circle cx="16" cy="9" r="6" fill="#f3dfb4" />
     <path d="M12.5 13h7c0 5 1.5 8 4 11h-15c2.500-3 4-6 4-11z" fill="#e6c88e" />

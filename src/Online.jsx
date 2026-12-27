@@ -191,7 +191,7 @@ export default function Online({ userId, onExit, menu }) {
   }
 
   const [reviewing, setReviewing] = useState(false);
-  const { view, past: browsing, live } = useBrowse(chess, { gameId, off: reviewing || !!viewing });
+  const { view, past: browsing, live, at, goTo } = useBrowse(chess, { gameId, off: reviewing || !!viewing });
   const past = browsing && !promotion;
   const board = past ? view : chess;
   useMoveSound(board);
@@ -337,7 +337,7 @@ export default function Online({ userId, onExit, menu }) {
           <Captured chess={board} color={color} />
           <PlayerBar {...mine} time={timeLeft(color)} turn={myTurn} onOpen={setViewing} />
         </div>
-        {game && <GameInfo chess={chess} color={color} playing={playing} />}
+        {game && <GameInfo chess={chess} color={color} playing={playing} at={at} onPick={goTo} />}
         {!gameId && <div style={{ width: 320, maxWidth: "100%" }}><TimePicker onStart={createGame} busy={busy} /></div>}
         </div>
       )}

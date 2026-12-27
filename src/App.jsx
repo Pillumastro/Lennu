@@ -13,6 +13,7 @@ import PromotionPicker, { usePromotion, isPromotion } from "./PromotionPicker";
 import { supabase } from "./supabase";
 import Online from "./Online";
 import Bots from "./Bots";
+import Puzzles from "./Puzzles";
 import Settings from "./Settings";
 import Pricing from "./Pricing";
 import Profile from "./Profile";
@@ -423,6 +424,10 @@ function App() {
 
   if (view === "openings") {
     return <Openings onBack={() => setView("menu")} />;
+  }
+
+  if (view === "puzzles") {
+    return <Puzzles profile={profile} loggedIn={!!session} onSelect={setView} />;
   }
 
   if (view === "bots") {
