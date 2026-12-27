@@ -14,6 +14,8 @@ import { supabase } from "./supabase";
 import { LEVELS, think, toMove } from "./engine";
 import { loadBot, saveBot, recordBotGame } from "./saves";
 import "./bots.css";
+import BotChip from "./BotChip";
+import EloSlider from "./EloSlider";
 
 const page = { minHeight: "100vh", background: "#111315", color: "white", fontFamily: "Arial, sans-serif", padding: 25 };
 // Resign keeps its own component, so its look is passed in
@@ -167,11 +169,8 @@ export default function Bots({ onExit, profile }) {
         <div style={{ ...panel, width: "100%", maxWidth: 380, boxSizing: "border-box", margin: "auto" }}>
           <Logo onHome={onExit} />
           <h2>Play Stockfish</h2>
-          <label>Difficulty
-            <select style={field} value={elo} onChange={e => { setElo(Number(e.target.value)); setNextElo(Number(e.target.value)); }}>
-              {LEVELS.map(l => <option key={l} value={l}>{l} ELO</option>)}
-            </select>
-          </label>
+          <div style={{ textAlign: "center" }}><BotChip elo={elo} size={96} /></div>
+          <EloSlider value={elo} onChange={v => { setElo(v); setNextElo(v); }} />
           <p style={{ marginBottom: 0 }}>Your colour</p>
           <ColourPicker value={pref} onChange={setPref} />
           <p style={{ color: "#aaa", fontSize: 14 }}>Levels are approximate. Bot games do not change your rating.</p>
@@ -291,11 +290,7 @@ export default function Bots({ onExit, profile }) {
           </button>
           <div className="bp-next">
             <p>Next game</p>
-            <label>Level
-              <select value={nextElo} onChange={e => setNextElo(Number(e.target.value))}>
-                {LEVELS.map(l => <option key={l} value={l}>{l} ELO</option>)}
-              </select>
-            </label>
+            <EloSlider value={nextElo} onChange={setNextElo} />
             <ColourPicker value={pref} onChange={setPref} labelled />
           </div>
           <button className="bp-button bp-quiet" onClick={onExit}><Icon d="M15 6l-6 6 6 6" />Back to menu</button>
