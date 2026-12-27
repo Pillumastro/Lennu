@@ -19,8 +19,10 @@ const item = { display: "block", width: "100%", textAlign: "left", background: "
 const link = { background: "none", border: "none", color: "#81b64c", cursor: "pointer", fontSize: 16, padding: 0 };
 
 export const css = `
+@import url("https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap");
 #root { width: 100%; max-width: none; margin: 0; border: 0; }
-.dash { min-height: 100vh; display: flex; background: #161a1d; color: #eee; font-family: Arial, sans-serif; text-align: left; }
+.dash { min-height: 100vh; display: flex; background: #161a1d; color: #eee; font-family: Nunito, Arial, sans-serif; letter-spacing: 0; text-align: left; }
+.dash button, .dash input, .dash select, .dash textarea { font-family: inherit; }
 .side { width: 200px; flex-shrink: 0; background: #101315; padding: 18px 10px; display: flex; flex-direction: column; gap: 4px; }
 .side b { color: #81b64c; font-size: 26px; padding: 0 10px 14px; }
 .side button { background: none; border: 0; color: #ccc; font-size: 16px; font-weight: bold; text-align: left; padding: 11px 10px; border-radius: 6px; cursor: pointer; }
@@ -37,7 +39,7 @@ export const css = `
 .side > * { flex-shrink: 0; }
 .side .home { padding: 0 6px 10px; }
 .side .home img { width: 140px; }
-.side button.on { background: #23282c; color: white; }
+.side button.on { background: #23301c; color: white; box-shadow: inset 3px 0 0 #81b64c; }
 .foot { margin-top: auto; display: flex; flex-direction: column; gap: 6px; }
 .dash .me { display: flex; align-items: center; gap: 8px; padding: 8px; text-align: left; }
 .tools { display: flex; justify-content: center; gap: 14px; border-top: 1px solid #2f3437; padding-top: 6px; }
