@@ -16,6 +16,19 @@ const button = { background: "#81b64c", color: "white", border: "none", padding:
 const note = { color: "#aaa", fontSize: 14, margin: "0 0 16px" };
 const day = date => new Date(date).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
 
+// Two crossed swords, shown in place of "vs"
+const Swords = () => (
+  <svg role="img" aria-label="versus" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#cfd4d9" strokeWidth="2" strokeLinecap="round" style={{ verticalAlign: "middle", marginRight: 8 }}>
+    {[undefined, "matrix(-1 0 0 1 24 0)"].map((mirror, i) => (
+      <g key={i} transform={mirror}>
+        <path d="M3 3 L6.5 4 L16 13.5 L13.5 16 L4 6.5 Z" fill="#cfd4d9" strokeWidth="1" strokeLinejoin="round" />
+        <path d="M11.5 18 L18 11.5 M15.5 15.5 L20 20" />
+        <circle cx="20.5" cy="20.5" r="1" />
+      </g>
+    ))}
+  </svg>
+);
+
 function ProfileForm({ profile, onSaved, onBack }) {
   const [name, setName] = useState(profile.username);
   const [bio, setBio] = useState(profile.bio ?? "");
@@ -155,7 +168,7 @@ export default function Profile({ profile, onSaved, onSelect, onLogout }) {
       onClick={() => g.pgn && g.outcome !== "Unfinished" && setReview(g)}>
       {/* Final position (or latest, if unfinished) from your side, with the last move highlighted */}
       <div style={{ width: 128, flexShrink: 0, paddingBottom: 10 }}><HistoryBoard pgn={g.pgn} flip={g.color === "b"} /></div>
-      <span>vs {g.opponent ? <button className="pbtn" onClick={e => { e.stopPropagation(); setPlayer(g.opponent); }}><Avatar profile={g.opponent} size={24} /> {g.opponent.username}</button> : g.bot ? `Stockfish, ${g.bot}` : "Unknown"}</span>
+      <span><Swords /> {g.opponent ? <button className="pbtn" onClick={e => { e.stopPropagation(); setPlayer(g.opponent); }}><Avatar profile={g.opponent} size={24} /> {g.opponent.username}</button> : g.bot ? `Stockfish, ${g.bot}` : "Unknown"}</span>
       <span style={{ color: g.outcome === "Win" ? "#81b64c" : g.outcome === "Loss" ? "#e0655f" : "#aaa" }}>{g.outcome}</span>
       <span style={{ color: "#aaa" }}>{new Date(g.time).toLocaleDateString()}</span>
       <button className="pbtn" disabled={!g.pgn || g.outcome === "Unfinished"} onClick={() => setReview(g)}>Review</button>
