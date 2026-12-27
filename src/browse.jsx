@@ -42,13 +42,15 @@ export function Captured({ chess, color }) {
     .sort((a, b) => VALUES[a] - VALUES[b]);
   const lead = chess.board().flat().reduce((sum, p) => p ? sum + (p.color === color ? 1 : -1) * VALUES[p.type] : sum, 0);
   return (
-    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: 2, minHeight: 28, margin: "4px 0" }}>
+    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "flex-start", gap: 2, minHeight: 28, margin: "4px 0" }}>
       {taken.map((type, i) => (
-        <span key={i} className="cg-wrap" style={{ width: 24, height: 24, display: "inline-block", background: "#8a8f94", borderRadius: 4 }}>
-          <piece className={`${NAMES[type]} ${color === "w" ? "black" : "white"}`} style={{ display: "block", width: "100%", height: "100%", backgroundSize: "cover" }} />
+        // Pieces of the same kind overlap a little
+        <span key={i} className="cg-wrap" style={{ width: 20, height: 20, display: "inline-block", marginLeft: type === taken[i - 1] ? -9 : 0 }}>
+          {/* The white art turned inside out: only a faded light outline shows on the dark page */}
+          <piece className={`${NAMES[type]} white`} style={{ display: "block", width: "100%", height: "100%", backgroundSize: "cover", filter: "invert(1)", mixBlendMode: "screen", opacity: 0.6 }} />
         </span>
       ))}
-      {lead > 0 && <b style={{ marginLeft: 6, color: "#81b64c" }}>+{lead}</b>}
+      {lead > 0 && <span style={{ marginLeft: 6, color: "#999", fontSize: 14 }}>+{lead}</span>}
     </div>
   );
 }
