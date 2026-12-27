@@ -3,6 +3,7 @@ import Flag, { CountrySelect } from "./Flag";
 import Logo from "./Logo";
 import SideBar from "./SideBar";
 import Review from "./Review";
+import HistoryBoard from "./HistoryBoard";
 import PlayerProfile from "./PlayerProfile";
 import { css } from "./Home";
 import { loadBotGames } from "./saves";
@@ -152,6 +153,8 @@ export default function Profile({ profile, onSaved, onSelect, onLogout }) {
   const row = g => (
     <div key={g.id} className="game" style={{ cursor: g.pgn && g.outcome !== "Unfinished" ? "pointer" : "default" }}
       onClick={() => g.pgn && g.outcome !== "Unfinished" && setReview(g)}>
+      {/* Final position (or latest, if unfinished) from your side, with the last move highlighted */}
+      <div style={{ width: 128, flexShrink: 0, paddingBottom: 10 }}><HistoryBoard pgn={g.pgn} flip={g.color === "b"} /></div>
       <span>vs {g.opponent ? <button className="pbtn" onClick={e => { e.stopPropagation(); setPlayer(g.opponent); }}><Avatar profile={g.opponent} size={24} /> {g.opponent.username}</button> : g.bot ? `Stockfish, ${g.bot}` : "Unknown"}</span>
       <span style={{ color: g.outcome === "Win" ? "#81b64c" : g.outcome === "Loss" ? "#e0655f" : "#aaa" }}>{g.outcome}</span>
       <span style={{ color: "#aaa" }}>{new Date(g.time).toLocaleDateString()}</span>
