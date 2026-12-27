@@ -1,9 +1,10 @@
+import { useEffect, useState } from "react";
+import { supabase } from "./supabase";
 import PlanBadge from "./PlanBadge";
 import Logo from "./Logo";
 import { PLAN_NAMES, usePlan } from "./plan";
 import "./pricing.css";
 
-// No payments yet: the upgrade buttons stay off until Stripe is connected
 const PLANS = [
   { id: "free", price: "€0", line: "A complete game of chess", features: [
     "Unlimited online play", "All 13 Stockfish levels", "3 full game reviews a day", "All your game history"] },
@@ -55,6 +56,26 @@ const cell = value => value === Y ? <span className="pr-yes" role="img" aria-lab
 
 export default function Pricing({ loggedIn, onBack }) {
   const plan = usePlan();
+  const [busy, setBusy] = useState("");
+  const [message, setMessage] = useState("");
+
+  // The browser's Back button from Stripe can restore this page with the button still busy
+  useEffect(() => {
+    const reset = () => setBusy("");
+    window.addEventListener("pageshow", reset);
+    return () => window.removeEventListener("pageshow", reset);
+  }, []);
+
+  // Asks the checkout function for a Stripe payment page and goes there
+  async function upgrade(id) {
+    setBusy(id);
+    setMessage("");
+    const { data, error } = await supabase.functions.invoke("swift-processor", { body: { plan: id } });
+    if (data?.url) return window.location.assign(data.url);
+    const details = await error?.context?.json?.().catch(() => null);
+    setMessage(details?.error || details?.message || error?.message || "Could not open checkout.");
+    setBusy("");
+  }
   return (
     <div className="pr">
       <div className="pr-wrap">
@@ -63,7 +84,8 @@ export default function Pricing({ loggedIn, onBack }) {
           <button className="pr-back" onClick={onBack}>Back</button>
         </header>
         <h1>Choose your plan</h1>
-        <p className="pr-intro">Payments aren’t open yet. Features marked “Soon” are still being built.</p>
+        <p className="pr-intro">Features marked “Soon” are still being built.</p>
+        {message && <p className="pr-intro" role="alert">{message}</p>}
         <div className="pr-cards">
           {PLANS.map(p => (
             <section key={p.id} className={`pr-card${p.id === "plus" ? " featured" : ""}`}>
@@ -76,11 +98,12 @@ export default function Pricing({ loggedIn, onBack }) {
                   : <li key={f}>{f}</li>)}
               </ul>
               {plan === p.id ? <div className="pr-current">Your plan</div>
-                : p.id !== "free" && <button disabled>Upgrade – coming soon</button>}
+                : p.id !== "free" && <button disabled={!loggedIn || !plan || !!busy} onClick={() => upgrade(p.id)}>
+                  {busy === p.id ? "Opening checkout…" : "Upgrade"}</button>}
             </section>
           ))}
         </div>
-        {!loggedIn && <p className="pr-intro">Paid plans will need an account.</p>}
+        {!loggedIn && <p className="pr-intro">Log in to upgrade.</p>}
         <h2 className="pr-compare">Compare all features</h2>
         <table>
           <thead><tr><th>Feature</th><th>Free</th><th>Plus</th><th>Premium</th></tr></thead>
