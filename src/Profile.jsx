@@ -9,6 +9,7 @@ import SideBar from "./SideBar";
 import Review from "./Review";
 import HistoryBoard from "./HistoryBoard";
 import PlayerProfile from "./PlayerProfile";
+import Ratings from "./Ratings";
 import { css } from "./Home";
 import { loadBotGames } from "./saves";
 import ProfileEditor from "./ProfileEditor";
@@ -116,7 +117,7 @@ const tabCss = `
 .stats b { display: block; font-size: 26px; }
 .game { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; min-height: 48px; border-top: 1px solid #333a3f; }
 `;
-const TABS = ["Overview", "Games", "Achievements", "Clubs"];
+const TABS = ["Overview", "Ratings", "Games", "Achievements", "Clubs"];
 const PAGE = 1000; // Supabase returns at most this many rows per request
 
 export default function Profile({ profile, onSaved, onSelect, onLogout }) {
@@ -225,6 +226,7 @@ export default function Profile({ profile, onSaved, onSelect, onLogout }) {
           {shown < all.length && <button className="pbtn" onClick={() => setShown(shown + 20)}>Load more games</button>}
         </div>}
         {tab === "Achievements" && <div className="pbox">Achievements aren't available yet.</div>}
+        {tab === "Ratings" && <Ratings userId={id} />}
         {tab === "Clubs" && <div className="pbox">Clubs aren't available yet.</div>}
         {player && <PlayerProfile player={player} onClose={() => setPlayer(null)} />}
       </main>
