@@ -3,6 +3,7 @@ import { Chess } from "chess.js";
 import Square, { wood } from "./Square";
 import { playMove } from "./sounds";
 import { explainLine, ideaFor } from "./explain";
+import { usePlan, openPricing } from "./plan";
 import "./openings.css";
 
 const DEPTH = 14;
@@ -75,6 +76,8 @@ export default function OpeningExplorer({ name, line, names }) {
   const [explaining, setExplaining] = useState(false);
   const [evals, failed] = useEngine(fens, explaining);
   const panel = useRef(null);
+  const plan = usePlan();
+  const [locked, setLocked] = useState(false);
 
   const go = n => {
     const to = Math.max(0, Math.min(steps.length, n));
@@ -124,7 +127,18 @@ export default function OpeningExplorer({ name, line, names }) {
         {steps.map((s, i) => <button key={i} className={ply === i + 1 ? "on" : ""} onClick={() => go(i + 1)}>{s.label}</button>)}
       </div>
 
-      {!explaining && <button className="ox-explain" onClick={() => { setExplaining(true); setPly(0); }}>Explain this opening</button>}
+      {!explaining && <button className="ox-explain" disabled={!plan} onClick={() => {
+        if (plan === "free") return setLocked(true);
+        setExplaining(true);
+        setPly(0);
+      }}>Explain this opening{plan === "free" && <span>Plus</span>}</button>}
+
+      {locked && (
+        <div className="ox-card" role="status">
+          <p>Explanations are part of Chess Plus and Chess Premium. The openings and their moves stay free.</p>
+          <button className="ox-plans" onClick={openPricing}>See plans</button>
+        </div>
+      )}
 
       {explaining && (
         <div className="ox-card" aria-live="polite">

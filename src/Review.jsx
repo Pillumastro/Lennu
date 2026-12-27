@@ -5,6 +5,8 @@ import Square, { wood } from "./Square";
 import { KINDS, chance, classify } from "./classify";
 import { playMove, soundOn, setSound } from "./sounds";
 import { getSpeed } from "./slide";
+import { DAILY_REVIEWS } from "./reviewLimit";
+import ReviewGate from "./ReviewGate";
 import "./review.css";
 
 const text = e => e.mate != null ? (e.mate === 0 ? "#" : `M${Math.abs(e.mate)}`) : (e.cp > 0 ? "+" : "") + (e.cp / 100).toFixed(1);
@@ -104,7 +106,15 @@ function useBookLength(moves) {
   return length;
 }
 
-export default function Review({ pgn, color = "w", onClose }) {
+export default function Review(props) {
+  return (
+    <ReviewGate pgn={props.pgn} title="Game review" onClose={props.onClose}>
+      {left => <ReviewScreen {...props} left={left} />}
+    </ReviewGate>
+  );
+}
+
+function ReviewScreen({ pgn, color = "w", onClose, left }) {
   const { moves, fens, ended } = useMemo(() => {
     const game = new Chess();
     game.loadPgn(pgn || "");
@@ -186,6 +196,7 @@ export default function Review({ pgn, color = "w", onClose }) {
     <div className="rv">
       <header>
         <h2>Game review</h2>
+        {left != null && <span className="rv-left">{left} of {DAILY_REVIEWS} free reviews left today</span>}
         <button onClick={onClose}>Close review</button>
       </header>
       <main>

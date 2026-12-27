@@ -1,0 +1,28 @@
+.pr { min-height: 100vh; box-sizing: border-box; background: #111315; color: #eee; font: 15px/1.5 Nunito, Arial, sans-serif; letter-spacing: 0; padding: 20px 14px 40px; text-align: left; }
+.pr-wrap { max-width: 940px; margin: 0 auto; }
+.pr header { display: flex; justify-content: space-between; align-items: center; }
+.pr h1 { color: #fff; font-size: 30px; margin: 22px 0 4px; text-align: center; letter-spacing: 0; }
+.pr h2 { color: #fff; font-size: 19px; margin: 0; }
+.pr-intro { color: #aaa; text-align: center; margin: 0 0 22px; }
+.pr button { border: 0; border-radius: 8px; padding: 11px 16px; font: inherit; font-weight: bold; background: #343a40; color: #fff; cursor: pointer; }
+.pr button:disabled { background: #2a3035; color: #9aa4ad; cursor: default; }
+.pr-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; margin-bottom: 22px; }
+.pr-card { background: #1c2023; border: 1px solid #2f3437; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; }
+.pr-card.featured { border: 2px solid #2f7bff; padding: 19px; }
+.pr-card p { color: #aaa; margin: 2px 0 12px; }
+.pr-price { font-size: 32px; font-weight: 800; margin-top: 6px; }
+.pr-price small { font-size: 14px; color: #aaa; font-weight: 400; }
+.pr ul { list-style: none; margin: 0 0 18px; padding: 0; }
+.pr li { padding: 7px 0; border-top: 1px solid #2a2f33; }
+.pr li.later { color: #aaa; }
+.pr-soon { color: #9aa4ad; font-size: 11px; border: 1px solid #3a4248; border-radius: 4px; padding: 0 5px; white-space: nowrap; }
+.pr-current { margin-top: auto; text-align: center; border: 1px solid #2f7bff; color: #8fb8ff; border-radius: 8px; padding: 10px; font-weight: bold; }
+.pr-card button { margin-top: auto; }
+.pr .pr-compare { margin: 28px 0 10px; }
+.pr table { width: 100%; border-collapse: collapse; background: #1c2023; border-radius: 12px; overflow: hidden; font-size: 14px; }
+.pr th, .pr td { padding: 9px 10px; border-top: 1px solid #2a2f33; text-align: center; font-weight: 400; }
+.pr thead th { border: 0; font-weight: bold; color: #fff; }
+.pr tr > th:first-child { text-align: left; }
+.pr-yes { color: #81b64c; font-weight: bold; }
+.pr-no { color: #5d666d; }
+@media (max-width: 460px) { .pr table { font-size: 12px; } .pr th, .pr td { padding: 8px 4px; } }

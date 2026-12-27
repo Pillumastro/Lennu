@@ -14,6 +14,7 @@ import { supabase } from "./supabase";
 import Online from "./Online";
 import Bots from "./Bots";
 import Settings from "./Settings";
+import Pricing from "./Pricing";
 import Profile from "./Profile";
 import { Menu, Records } from "./Home";
 
@@ -398,6 +399,10 @@ function App() {
         </form>
       </div>
     );
+  }
+
+  if (view === "pricing") {
+    return <Pricing loggedIn={!!session} onBack={() => window.history.back()} />;
   }
 
   if (session && view === "online") {

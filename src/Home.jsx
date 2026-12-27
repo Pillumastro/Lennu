@@ -45,8 +45,8 @@ export const css = `
 .tools { display: flex; justify-content: center; gap: 14px; border-top: 1px solid #2f3437; padding-top: 6px; }
 .side .tools button { width: 44px; height: 44px; justify-content: center; padding: 0; }
 .side .me b { padding: 0; color: white; font-size: 14px; white-space: normal; overflow: visible; overflow-wrap: anywhere; }
-.side .tools .premium { background: linear-gradient(135deg, #ffe58a, #e8a825); box-shadow: 0 0 10px #ffc93c66; }
-.side .tools .premium:hover:enabled { background: linear-gradient(135deg, #fff0b0, #ffc93c); }
+.side .tools .upgrade { width: auto; padding: 0 12px; font-size: 14px; border: 1px solid #2f7bff; color: #8fb8ff; }
+.side .tools .upgrade:hover:enabled { background: #2f7bff; color: white; }
 .notes { background: #22272b; border: 1px solid #333a3f; border-radius: 8px; padding: 12px; font-size: 14px; color: #aaa; }
 .me > span:last-child { min-width: 0; }
 .me b, .me small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }

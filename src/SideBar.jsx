@@ -2,6 +2,7 @@ import { useState } from "react";
 import Avatar from "./Avatar";
 import Flag from "./Flag";
 import NavIcon from "./NavIcon";
+import { usePlan } from "./plan";
 
 const Icon = ({ d }) => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#9aa0a6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>;
 const BELL = "M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0";
@@ -10,6 +11,7 @@ const Gear = () => <svg width="22" height="22" viewBox="0 0 24 24" fill="#9aa0a6
 
 export default function SideBar({ profile, loggedIn, active, onSelect }) {
   const [open, setOpen] = useState("");
+  const plan = usePlan();
   const links = [["online", "Play online", !loggedIn], ["bots", "Bots"], ["board", "Practice"], ["openings", "Openings"],
     ["history", "History", !loggedIn], ["stats", "Stats", !loggedIn], ["profile", "Profile", !profile]];
 
@@ -18,7 +20,7 @@ export default function SideBar({ profile, loggedIn, active, onSelect }) {
       <button className="home" aria-label="Main menu" onClick={() => onSelect("menu")}><img src="/logo.png" alt="1Chess" /></button>
       {links.map(([to, label, off]) => <button key={to} className={to === active ? "on" : ""} disabled={off} onClick={() => onSelect(to)}><NavIcon name={to} />{label}</button>)}
       <div className="foot">
-        {open && <div className="notes" role="status">{open === "premium" ? "Premium is coming soon." : "No notifications yet."}</div>}
+        {open && <div className="notes" role="status">No notifications yet.</div>}
         {profile && (
           <button className="me" onClick={() => onSelect("profile")}>
             <Avatar profile={profile} size={36} />
@@ -28,7 +30,7 @@ export default function SideBar({ profile, loggedIn, active, onSelect }) {
         <div className="tools">
           <button aria-label="Notifications" aria-expanded={open === "bell"} onClick={() => setOpen(open === "bell" ? "" : "bell")}><Icon d={BELL} /></button>
           <button aria-label="Settings" onClick={() => onSelect("settings")}><Gear /></button>
-          <button className="premium" aria-label="Premium" title="Premium" aria-expanded={open === "premium"} onClick={() => setOpen(open === "premium" ? "" : "premium")}><svg width="22" height="22" viewBox="0 0 24 24" fill="#3d2a00" aria-hidden="true"><path d="M3 7l5 4 4-7 4 7 5-4-2 11H5zM5 19h14v2H5z" /></svg></button>
+          <button className="upgrade" onClick={() => onSelect("pricing")}>{plan && plan !== "free" ? "Plan" : "Upgrade"}</button>
         </div>
       </div>
     </nav>

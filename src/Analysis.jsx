@@ -3,6 +3,8 @@ import { Chess } from "chess.js";
 import Square, { wood, squareProps } from "./Square";
 import PromotionPicker, { usePromotion, isPromotion } from "./PromotionPicker";
 import { chance } from "./classify";
+import ReviewGate from "./ReviewGate";
+import { DAILY_REVIEWS } from "./reviewLimit";
 import "./review.css";
 
 const text = e => e.mate != null ? `${e.mate < 0 ? "-" : ""}M${Math.abs(e.mate)}` : (e.cp > 0 ? "+" : "") + (e.cp / 100).toFixed(1);
@@ -34,7 +36,15 @@ function useLines(fen) {
 
 const toMove = lan => ({ from: lan.slice(0, 2), to: lan.slice(2, 4), promotion: lan[4] });
 
-export default function Analysis({ pgn, color = "w", onClose }) {
+export default function Analysis(props) {
+  return (
+    <ReviewGate pgn={props.pgn} title="Analysis" onClose={props.onClose}>
+      {left => <AnalysisScreen {...props} left={left} />}
+    </ReviewGate>
+  );
+}
+
+function AnalysisScreen({ pgn, color = "w", onClose, left }) {
   const [original] = useState(() => {
     const game = new Chess();
     game.loadPgn(pgn || "");
@@ -85,6 +95,7 @@ export default function Analysis({ pgn, color = "w", onClose }) {
     <div className="rv">
       <header>
         <h2>Analysis</h2>
+        {left != null && <span className="rv-left">{left} of {DAILY_REVIEWS} free reviews left today</span>}
         <button onClick={onClose}>Close analysis</button>
       </header>
       <main>

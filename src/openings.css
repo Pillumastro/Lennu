@@ -19,3 +19,6 @@
 .ox-end { border-top: 1px solid #2f3437; padding-top: 8px; }
 .ox-wait { color: #888; font-size: 12px; }
 .ox-next { display: flex; gap: 6px; }
+.ox .ox-explain span { margin-left: 8px; border: 1px solid #fff8; border-radius: 4px; padding: 0 6px; font-size: 12px; }
+.ox-card + .ox-card, .ox .ox-explain + .ox-card { margin-top: 8px; }
+.ox .ox-plans { background: #2f7bff; }

@@ -8,6 +8,7 @@ import PlayerProfile from "./PlayerProfile";
 import { css } from "./Home";
 import { loadBotGames } from "./saves";
 import ProfileEditor from "./ProfileEditor";
+import { PLAN_NAMES, usePlan } from "./plan";
 import { useState, useEffect } from "react";
 import { supabase } from "./supabase";
 
@@ -123,6 +124,7 @@ export default function Profile({ profile, onSaved, onSelect, onLogout }) {
   const [review, setReview] = useState(null);
   const [player, setPlayer] = useState(null);
   const id = profile.id;
+  const plan = usePlan();
 
   useEffect(() => {
     let active = true;
@@ -188,7 +190,9 @@ export default function Profile({ profile, onSaved, onSelect, onLogout }) {
             <b style={{ color: "#81b64c", fontSize: 22 }}>{profile.elo} ELO</b>
             {profile.joined_at && <p>Joined {day(profile.joined_at)}</p>}
             {profile.bio && <p>{profile.bio}</p>}
+            <p>Plan: <b>{plan ? PLAN_NAMES[plan] : "…"}</b></p>
           </div>
+          {plan && <button className="pbtn" style={plan === "free" ? { background: "#2f7bff" } : undefined} onClick={() => onSelect("pricing")}>{plan === "free" ? "Upgrade" : "See plans"}</button>}
           <button className="pbtn" onClick={() => setMode("picture")}>Edit picture</button>
           <button className="pbtn" onClick={() => setMode("form")}>Edit profile</button>
         </header>
