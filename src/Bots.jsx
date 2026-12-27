@@ -88,7 +88,7 @@ const Icon = ({ d }) => <svg className="bp-icon" viewBox="0 0 24 24" aria-hidden
 
 export default function Bots({ onExit, profile }) {
   const [saved] = useState(loadBot);
-  const [elo, setElo] = useState(saved?.elo ?? 700);
+  const [elo, setElo] = useState(LEVELS.includes(saved?.elo) ? saved.elo : Math.round((saved?.elo ?? 700) / 100) * 100); // older saves may hold 2250
   const [nextElo, setNextElo] = useState(elo); // used from the next game on
   const [color, setColor] = useState(saved?.color ?? "w");
   const [pref, setPref] = useState(saved?.pref ?? saved?.color ?? "w"); // what was picked, may be "random"

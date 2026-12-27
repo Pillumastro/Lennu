@@ -3,16 +3,28 @@ import { Chess } from "chess.js";
 // Below 1320 Stockfish has no Elo limiter, so those levels search shallowly and
 // choose weaker moves on purpose. random = chance of playing any legal move;
 // spread = how readily a worse move is picked (in centipawns). Elo is approximate.
-const WEAK = {
-  100: { depth: 1, random: 0.5, spread: 600 },
-  250: { depth: 1, random: 0.35, spread: 400 },
-  400: { depth: 2, random: 0.22, spread: 250 },
-  700: { depth: 3, random: 0.1, spread: 150 },
-  900: { depth: 4, random: 0.06, spread: 100 },
-  1000: { depth: 5, random: 0.04, spread: 70 }
-};
+// Each row is [elo, depth, random, spread]. Levels in between are blended.
+const WEAK = [
+  [100, 1, 0.5, 600],
+  [250, 1, 0.35, 400],
+  [400, 2, 0.22, 250],
+  [700, 3, 0.1, 150],
+  [900, 4, 0.06, 100],
+  [1000, 5, 0.04, 70],
+  [1300, 7, 0, 40]
+];
 
-export const LEVELS = [100, 250, 400, 700, 900, 1000, 1300, 1700, 2000, 2250, 2500, 2800, 3200];
+function weakLevel(elo) {
+  if (elo >= 1300) return null;
+  const i = Math.max(1, WEAK.findIndex(row => row[0] >= elo));
+  const low = WEAK[i - 1], high = WEAK[i];
+  const t = Math.max(0, (elo - low[0]) / (high[0] - low[0]));
+  const mix = n => low[n] + (high[n] - low[n]) * t;
+  return { depth: Math.round(mix(1)), random: mix(2), spread: mix(3) };
+}
+
+// Every 100 from 100 to 3200, plus 250
+export const LEVELS = [...Array.from({ length: 32 }, (_, i) => (i + 1) * 100), 250].sort((a, b) => a - b);
 
 function pick(moves, spread) {
   const best = Math.max(...moves.map(m => m.score));
@@ -24,7 +36,7 @@ function pick(moves, spread) {
 // Runs Stockfish in a Web Worker so the page stays responsive.
 // Returns a function that cancels the search.
 export function think(history, elo, onMove, onError) {
-  const weak = WEAK[elo];
+  const weak = weakLevel(elo);
   const found = [];
   const worker = new Worker("/stockfish/stockfish-19-lite-single.js");
   const send = text => worker.postMessage(text);

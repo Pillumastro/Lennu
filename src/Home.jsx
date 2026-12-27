@@ -86,7 +86,7 @@ export const css = `
 const START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 const cards = [
   ["online", "Play a friend", "Send an invite link", "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3", true],
-  ["bots", "Play Stockfish", "13 levels, 100 to 3200", START, false],
+  ["bots", "Play Stockfish", "33 levels, 100 to 3200", START, false],
   ["board", "Practice board", "Two players, one screen", "r2q1rk1/ppp2ppp/2np1n2/2b1p1B1/2B1P1b1/2NP1N2/PPP2PPP/R2Q1RK1 w - - 6 8", false]
 ];
 
