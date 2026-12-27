@@ -1,5 +1,5 @@
 import { OpeningName } from "./Openings";
-import Logo from "./Logo";
+import GameShell from "./GameShell";
 import BotPlayer from "./BotPlayer";
 import Review from "./Review";
 import ResignButton from "./ResignButton";
@@ -25,7 +25,7 @@ const button = { background: "#81b64c", color: "white", border: "none", padding:
 const gray = { ...button, background: "#343a40" };
 const field = { display: "block", width: "100%", padding: 13, margin: "8px 0 14px", borderRadius: 7, border: "1px solid #444", background: "#111315", color: "white", fontSize: 16 };
 const off = disabled => (disabled ? { opacity: 0.45, cursor: "default" } : null);
-const size = "max(34px, min(calc((100vw - 64px) / 8), calc((100vh - 270px) / 8), 90px))";
+const size = "max(34px, min(calc((100vw - 64px - var(--side, 0px)) / 8), calc((100vh - 270px) / 8), 90px))";
 
 const colours = [["w", "White", "#eee", "♔", "#111"], ["b", "Black", "#111", "♚", "#fff"], ["random", "Random", "linear-gradient(135deg, #eee 50%, #111 50%)", "?", "#81b64c"]];
 
@@ -86,7 +86,7 @@ function MoveList({ moves }) {
 // Small line icons for the buttons
 const Icon = ({ d }) => <svg className="bp-icon" viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>;
 
-export default function Bots({ onExit, profile }) {
+export default function Bots({ onExit, profile, menu }) {
   const [saved] = useState(loadBot);
   const [elo, setElo] = useState(LEVELS.includes(saved?.elo) ? saved.elo : Math.round((saved?.elo ?? 700) / 100) * 100); // older saves may hold 2250
   const [nextElo, setNextElo] = useState(elo); // used from the next game on
@@ -165,9 +165,9 @@ export default function Bots({ onExit, profile }) {
 
   if (!started) {
     return (
+      <GameShell {...menu} active="bots">
       <div style={page}>
         <div style={{ ...panel, width: "100%", maxWidth: 380, boxSizing: "border-box", margin: "auto" }}>
-          <Logo onHome={onExit} />
           <h2>Play Stockfish</h2>
           <div style={{ textAlign: "center" }}><BotChip elo={elo} size={96} /></div>
           <EloSlider value={elo} onChange={v => { setElo(v); setNextElo(v); }} />
@@ -178,6 +178,7 @@ export default function Bots({ onExit, profile }) {
           <button style={gray} onClick={onExit}>Back to menu</button>
         </div>
       </div>
+      </GameShell>
     );
   }
 
@@ -235,9 +236,9 @@ export default function Bots({ onExit, profile }) {
   if (color === "b") squares.reverse();
 
   return (
+    <GameShell {...menu} active="bots">
     <div style={page}>
-      <Logo onHome={onExit} />
-      <main style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 50, flexWrap: "wrap", marginTop: 25 }}>
+      <main style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 24, flexWrap: "wrap" }}>
         <div>
           <BotPlayer bot elo={elo} />
           <div style={{ display: "grid", gridTemplateColumns: `repeat(8, ${size})`, border: "5px solid #262a2d", position: "relative", width: "fit-content" }}>
@@ -297,5 +298,6 @@ export default function Bots({ onExit, profile }) {
         </section>
       </main>
     </div>
+    </GameShell>
   );
 }

@@ -1,7 +1,7 @@
+import GameShell from "./GameShell";
 import Openings, { OpeningName } from "./Openings";
 import Avatar from "./Avatar";
 import Flag, { CountrySelect } from "./Flag";
-import Logo from "./Logo";
 import { useState, useEffect } from "react";
 import { Chess } from "chess.js";
 import { useMoveSound } from "./sounds";
@@ -406,7 +406,7 @@ function App() {
   }
 
   if (session && view === "online") {
-    return <Online userId={userId} onExit={() => setView("menu")} />;
+    return <Online userId={userId} menu={{ profile, loggedIn: true, onSelect: setView }} onExit={() => setView("menu")} />;
   }
 
   if (session && (view === "history" || view === "stats")) {
@@ -426,7 +426,7 @@ function App() {
   }
 
   if (view === "bots") {
-    return <Bots profile={profile} onExit={() => setView("menu")} />;
+    return <Bots profile={profile} menu={{ profile, loggedIn: !!session, onSelect: setView }} onExit={() => setView("menu")} />;
   }
 
   if (view !== "board") {
@@ -436,6 +436,7 @@ function App() {
   const board = game.board();
 
   return (
+    <GameShell profile={profile} loggedIn={!!session} active="board" onSelect={setView}>
     <div style={{
       minHeight: "100vh",
       background: "#111315",
@@ -452,7 +453,7 @@ function App() {
         borderBottom: "1px solid #292d30",
         paddingBottom: 18
       }}>
-        <Logo onHome={() => setView("menu")} />
+        <span />
 
         <button
           onClick={logout}
@@ -483,7 +484,7 @@ function App() {
 
           <div style={{
             display: "grid",
-            gridTemplateColumns: "repeat(8, min(calc((100vw - 64px) / 8), 11vh, 90px))",
+            gridTemplateColumns: "repeat(8, min(calc((100vw - 64px - var(--side, 0px)) / 8), 11vh, 90px))",
             border: "5px solid #262a2d",
             position: "relative",
             width: "fit-content"
@@ -502,8 +503,8 @@ function App() {
                     {...squareProps(square, clickSquare, piece?.color === game.turn())}
                     style={{
                       background: wood(light, isSelected),
-                      width: "min(calc((100vw - 64px) / 8), 11vh, 90px)",
-                      height: "min(calc((100vw - 64px) / 8), 11vh, 90px)",
+                      width: "min(calc((100vw - 64px - var(--side, 0px)) / 8), 11vh, 90px)",
+                      height: "min(calc((100vw - 64px - var(--side, 0px)) / 8), 11vh, 90px)",
                       display: "flex",
                       justifyContent: "center",
                       alignItems: "center",
@@ -578,6 +579,7 @@ function App() {
         </section>
       </main>
     </div>
+    </GameShell>
   );
 }
 

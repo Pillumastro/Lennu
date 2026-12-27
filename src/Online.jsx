@@ -1,5 +1,5 @@
 import { OpeningName } from "./Openings";
-import Logo from "./Logo";
+import GameShell from "./GameShell";
 import PlayerTags from "./PlayerTags";
 import Review from "./Review";
 import ResignButton from "./ResignButton";
@@ -55,7 +55,7 @@ async function call(body) {
   throw new Error(info?.error || error.message);
 }
 
-export default function Online({ userId, onExit }) {
+export default function Online({ userId, onExit, menu }) {
   const [gameId, setGameId] = useState(() => new URLSearchParams(window.location.search).get("game"));
   const [game, setGame] = useState(null);
   const [selected, setSelected] = useState(null);
@@ -117,9 +117,13 @@ export default function Online({ userId, onExit }) {
     setBusy(false);
   }
 
-  function leave() {
+  // Tidies up before leaving the game screen
+  function quit() {
     if (game?.status === "waiting" && game.matchmaking) call({ action: "cancel", gameId }).catch(() => {});
     window.history.replaceState(window.history.state, "", window.location.pathname);
+  }
+  function leave() {
+    quit();
     onExit();
   }
 
@@ -253,8 +257,8 @@ export default function Online({ userId, onExit }) {
   if (reviewing) return <Review pgn={game.pgn} color={color} onClose={() => setReviewing(false)} />;
 
   return (
+    <GameShell {...menu} active="online" onSelect={to => { quit(); menu.onSelect(to); }}>
     <div style={{ minHeight: "100vh", background: "#111315", color: "white", fontFamily: "Arial, sans-serif", padding: 20, textAlign: "center" }}>
-      <div style={{ display: "flex", marginBottom: 12 }}><Logo onHome={leave} /></div>
       {error && <p style={{ color: "#f0c674" }}>{error}</p>}
       {(game || !gameId) && (
         <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", alignItems: "center", gap: 30 }}>
@@ -269,14 +273,14 @@ export default function Online({ userId, onExit }) {
             <button style={btn} onClick={() => navigator.clipboard.writeText(window.location.href)}>Copy invite link</button>
           )}
           <PlayerBar {...theirs} time={timeLeft(color === "w" ? "b" : "w")} turn={playing && !myTurn} onOpen={setViewing} />
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(8, min(calc((100vw - 64px) / 8), 11vh, 90px))", justifyContent: "center", position: "relative", width: "fit-content", margin: "0 auto" }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(8, min(calc((100vw - 64px - var(--side, 0px)) / 8), 11vh, 90px))", justifyContent: "center", position: "relative", width: "fit-content", margin: "0 auto" }}>
             {cells.map(({ piece, square, light }, index) => {
               const ghost = playing && premove?.to === square;
               const shown = ghost ? chess.get(premove.from) : playing && premove?.from === square ? null : piece;
               const dot = myTurn ? targets.includes(square) : playing && premoveTargets(chess, selected).includes(square);
               return (
               <div key={square} className="cg-wrap" {...squareProps(square, click, playing && piece?.color === color)} style={{
-                height: "min(calc((100vw - 64px) / 8), 11vh, 90px)", display: "flex", justifyContent: "center", alignItems: "center",
+                height: "min(calc((100vw - 64px - var(--side, 0px)) / 8), 11vh, 90px)", display: "flex", justifyContent: "center", alignItems: "center",
                 position: "relative", cursor: "pointer", touchAction: "none", userSelect: "none",
                 background: wood(light, selected === square || promotion?.from === square || promotion?.to === square),
                 color: piece?.color === "w" ? "#fff" : "#111",
@@ -300,5 +304,6 @@ export default function Online({ userId, onExit }) {
       {viewing && <PlayerProfile player={viewing} noGames={playing} onClose={() => setViewing(null)} />}
       <button style={{ ...btn, background: "#343a40", marginTop: 20 }} onClick={leave}>Back</button>
     </div>
+    </GameShell>
   );
 }
