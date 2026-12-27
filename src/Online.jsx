@@ -2,8 +2,8 @@ import { OpeningName } from "./Openings";
 import GameShell from "./GameShell";
 import PlayerTags from "./PlayerTags";
 import Review from "./Review";
-import ResignButton from "./ResignButton";
-import { useState, useEffect } from "react";
+import GameActions from "./GameActions";
+import { useState, useEffect, useRef } from "react";
 import { Chess } from "chess.js";
 import { useMoveSound } from "./sounds";
 import { useSlide } from "./slide";
@@ -82,7 +82,7 @@ export default function Online({ userId, onExit, menu }) {
     let channel;
     // Only accept rows that are at least as new as the one on screen
     const show = row => active && setGame(old =>
-      old && (row.pgn.length < old.pgn.length || (old.black && !row.black)) ? old : row);
+      old && (row.pgn.length < old.pgn.length || (old.status === "finished" && row.status !== "finished") || (old.black && !row.black)) ? old : row);
 
     call({ action: "join", gameId }).then(row => {
       if (!active) return;
@@ -120,6 +120,7 @@ export default function Online({ userId, onExit, menu }) {
 
   // Tidies up before leaving the game screen
   function quit() {
+    if (game?.status === "finished" && game.rematch_offer === userId) call({ action: "clearRematch", gameId }).catch(() => {});
     if (game?.status === "waiting" && game.matchmaking) call({ action: "cancel", gameId }).catch(() => {});
     window.history.replaceState(window.history.state, "", window.location.pathname);
   }
@@ -195,6 +196,39 @@ export default function Online({ userId, onExit, menu }) {
   const board = past ? view : chess;
   useMoveSound(board);
   useSlide(board);
+
+  // Draw and rematch buttons
+  async function offer(action) {
+    setError("");
+    try {
+      const row = await call({ action, gameId });
+      setGame(old => (old?.id === row.id ? row : old));
+    } catch (e) {
+      setError(e.message);
+      const { data } = await supabase.from("games").select("*").eq("id", gameId).single();
+      if (data) setGame(old => (old?.id === data.id ? data : old));
+    }
+  }
+
+  function openRematch() {
+    const id = game.rematch_id;
+    window.history.replaceState(window.history.state, "", "?game=" + id);
+    setGame(null);
+    setSelected(null);
+    setPremove(null);
+    setReviewing(false);
+    setError("");
+    setGameId(id);
+  }
+
+  // Moves both players across when a rematch starts while they are here.
+  // Opening an old game later just shows a button instead.
+  const watching = useRef(null);
+  useEffect(() => {
+    if (!game) return;
+    if (game.status === "active" || (game.status === "finished" && !game.rematch_id)) watching.current = game.id;
+    else if (game.rematch_id && watching.current === game.id) openRematch();
+  }, [game]);
 
   async function send(from, to, piece) {
     setError("");
@@ -307,8 +341,8 @@ export default function Online({ userId, onExit, menu }) {
         {!gameId && <div style={{ width: 320, maxWidth: "100%" }}><TimePicker onStart={createGame} busy={busy} /></div>}
         </div>
       )}
-      {playing && <div><ResignButton style={{ marginTop: 16, minWidth: 160 }} onResign={resign} /></div>}
-      {game?.status === "finished" && game.pgn && <div><button style={btn} onClick={() => setReviewing(true)}>Review game</button></div>}
+      {game && <GameActions game={game} chess={chess} userId={userId} color={color} now={() => Date.now() + skew}
+        onAction={offer} onResign={resign} onReview={() => setReviewing(true)} onOpenRematch={openRematch} />}
       {viewing && <PlayerProfile player={viewing} noGames={playing} onClose={() => setViewing(null)} />}
       <button style={{ ...btn, background: "#343a40", marginTop: 20 }} onClick={leave}>Back</button>
     </div>
