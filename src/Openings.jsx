@@ -1,7 +1,7 @@
 // Opening names from github.com/lichess-org/chess-openings (CC0, public domain)
 import { useState, useEffect, useMemo } from "react";
 import { Chess } from "chess.js";
-import { MiniBoard } from "./Home";
+import OpeningExplorer from "./OpeningExplorer";
 
 let cache;
 const load = () => cache ??= fetch("/openings.json")
@@ -35,13 +35,15 @@ export function OpeningName({ moves }) {
 
 const input = { width: "100%", boxSizing: "border-box", padding: 12, fontSize: 16, borderRadius: 8, border: "1px solid #333a3f", background: "#22272b", color: "white" };
 const btn = { background: "#343a40", color: "white", border: 0, borderRadius: 6, padding: "8px 12px", cursor: "pointer" };
-const numbered = moves => moves.split(" ").map((m, i) => (i % 2 ? "" : i / 2 + 1 + ". ") + m).join(" ");
 
 export default function Openings({ onBack }) {
   const [data, failed] = useOpenings();
   const [search, setSearch] = useState("");
   const [open, setOpen] = useState(null);
   const [picked, setPicked] = useState(null);
+
+  // Position -> [code, name], to say which opening each move reaches
+  const names = useMemo(() => new Map(data?.map(([eco, name, , k]) => [k, [eco, name]])), [data]);
 
   // "Sicilian Defense: Najdorf Variation" belongs to the "Sicilian Defense" family
   const families = useMemo(() => {
@@ -60,7 +62,6 @@ export default function Openings({ onBack }) {
   return (
     <div style={{ minHeight: "100vh", background: "#111315", color: "white", fontFamily: "Arial, sans-serif", padding: 20, textAlign: "left" }}>
       <div style={{ maxWidth: 640, margin: "auto" }}>
-        <style>{".mini { display: grid; grid-template-columns: repeat(8, 1fr); } .mini div { aspect-ratio: 1; display: flex; }"}</style>
         <button style={btn} onClick={onBack}>Back to menu</button>
         <h2 style={{ color: "white" }}>Openings</h2>
         <input style={input} placeholder="Search, e.g. Dutch or Exchange" value={search} onChange={e => setSearch(e.target.value)} />
@@ -81,10 +82,7 @@ export default function Openings({ onBack }) {
                   <button style={{ ...btn, width: "100%", textAlign: "left" }} onClick={() => setPicked(picked === id ? null : id)}>
                     {name} <span style={{ color: "#888" }}>{eco}</span>
                   </button>
-                  {picked === id && <div style={{ maxWidth: 280 }}>
-                    <p style={{ color: "#aaa" }}>{numbered(moves)}</p>
-                    <MiniBoard fen={row[3] + " 0 1"} />
-                  </div>}
+                  {picked === id && <OpeningExplorer key={id} name={name} line={moves} names={names} />}
                 </div>
               );
             })}

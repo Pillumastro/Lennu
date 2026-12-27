@@ -1,0 +1,21 @@
+.ox { max-width: 360px; margin: 10px 0 16px; outline: none; }
+.ox-board { display: grid; grid-template-columns: repeat(8, 1fr); border-radius: 6px; overflow: hidden; }
+.ox-board > div { aspect-ratio: 1; display: flex; position: relative; min-width: 0; }
+.ox button { background: #343a40; color: white; border: 0; border-radius: 6px; padding: 8px 12px; cursor: pointer; font: inherit; }
+.ox button:disabled { opacity: 0.4; cursor: default; }
+.ox-nav { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; }
+.ox-moves { display: flex; flex-wrap: wrap; gap: 4px; margin: 8px 0; }
+.ox .ox-moves button { padding: 4px 8px; font-size: 13px; background: #22272b; }
+.ox .ox-moves button.on { background: #4c8c4a; }
+.ox .ox-explain { width: 100%; background: #4c8c4a; font-weight: bold; padding: 11px; }
+.ox-card { background: #1b1f23; border: 1px solid #2f3437; border-radius: 8px; padding: 12px 14px; font-size: 14px; line-height: 1.5; }
+.ox-card h4 { margin: 0; font-size: 16px; color: white; display: flex; gap: 8px; align-items: baseline; }
+.ox-card h4 span { color: #888; font-weight: normal; font-size: 13px; }
+.ox-card h4 b { margin-left: auto; background: #343a40; border-radius: 4px; padding: 0 8px; font-size: 13px; }
+.ox-card p { margin: 8px 0; }
+.ox-card ul { margin: 8px 0; padding-left: 18px; }
+.ox-named { color: #9ccc8a; }
+.ox-warn { color: #e8a33d; }
+.ox-end { border-top: 1px solid #2f3437; padding-top: 8px; }
+.ox-wait { color: #888; font-size: 12px; }
+.ox-next { display: flex; gap: 6px; }
