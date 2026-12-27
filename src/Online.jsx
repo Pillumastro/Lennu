@@ -14,6 +14,7 @@ import { supabase } from "./supabase";
 import Avatar from "./Avatar";
 import Flag from "./Flag";
 import TimePicker from "./TimePicker";
+import GameInfo from "./GameInfo";
 import PlayerProfile from "./PlayerProfile";
 
 // Difference between the server's clock and this device's clock
@@ -26,7 +27,7 @@ function clockText(ms) {
   return (s >= 3600 ? Math.floor(s / 3600) + ":" + two(Math.floor(s % 3600 / 60)) : Math.floor(s / 60)) + ":" + two(s % 60);
 }
 
-function PlayerBar({ player, side, onOpen, time }) {
+function PlayerBar({ player, side, onOpen, time, turn }) {
   return (
     <div style={{ margin: "8px 0" }}>
       <button disabled={!player} onClick={() => onOpen(player)}
@@ -37,7 +38,7 @@ function PlayerBar({ player, side, onOpen, time }) {
         <Flag code={player?.country} id={player?.id} />
         <span style={{ color: "#aaa" }}>{side}</span>
       </button>
-      {time != null && <span style={{ marginLeft: 8, padding: "6px 12px", borderRadius: 6, background: "#343a40", fontSize: 20, fontWeight: "bold" }}>{clockText(time)}</span>}
+      {time != null && <span style={{ marginLeft: 8, padding: "6px 12px", borderRadius: 6, background: turn ? "#81b64c" : "#343a40", fontSize: 20, fontWeight: "bold" }}>{clockText(time)}</span>}
     </div>
   );
 }
@@ -260,14 +261,14 @@ export default function Online({ userId, onExit }) {
         <div>
           {game && <p>
             {game.status === "waiting" ? (game.matchmaking ? "Searching for an opponent..." : "Waiting for your friend...")
-              : game.result || (myTurn ? "Your turn" : "Friend's turn")}
+              : game.result || (myTurn ? "Your turn" : "Opponent's turn")}
             {" "}(you are {color === "w" ? "White" : "Black"})
           </p>}
           <OpeningName moves={chess.history()} />
           {game?.status === "waiting" && !game.matchmaking && (
             <button style={btn} onClick={() => navigator.clipboard.writeText(window.location.href)}>Copy invite link</button>
           )}
-          <PlayerBar {...theirs} time={timeLeft(color === "w" ? "b" : "w")} onOpen={setViewing} />
+          <PlayerBar {...theirs} time={timeLeft(color === "w" ? "b" : "w")} turn={playing && !myTurn} onOpen={setViewing} />
           <div style={{ display: "grid", gridTemplateColumns: "repeat(8, min(calc((100vw - 64px) / 8), 11vh, 90px))", justifyContent: "center", position: "relative", width: "fit-content", margin: "0 auto" }}>
             {cells.map(({ piece, square, light }, index) => {
               const ghost = playing && premove?.to === square;
@@ -288,8 +289,9 @@ export default function Online({ userId, onExit }) {
             {promotion && <PromotionPicker chess={chess} move={promotion} flipped={color === "b"} onCancel={cancelPromotion}
               onPick={p => { cancelPromotion(); send(promotion.from, promotion.to, p); }} />}
           </div>
-          <PlayerBar {...mine} time={timeLeft(color)} onOpen={setViewing} />
+          <PlayerBar {...mine} time={timeLeft(color)} turn={myTurn} onOpen={setViewing} />
         </div>
+        {game && <GameInfo chess={chess} color={color} playing={playing} />}
         {!gameId && <div style={{ width: 320, maxWidth: "100%" }}><TimePicker onStart={createGame} busy={busy} /></div>}
         </div>
       )}
