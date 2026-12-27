@@ -76,6 +76,19 @@ export default function Pricing({ loggedIn, onBack }) {
     setMessage(details?.error || details?.message || error?.message || "Could not open checkout.");
     setBusy("");
   }
+  // Stripe's own page for cancelling or switching plans
+  async function manage(id) {
+    setBusy(id);
+    setMessage("");
+    const { data, error } = await supabase.functions.invoke("billing");
+    if (data?.url) return window.location.assign(data.url);
+    const details = await error?.context?.json?.().catch(() => null);
+    setMessage(details?.error || details?.message || error?.message || "Could not open billing.");
+    setBusy("");
+  }
+
+  const paid = plan === "plus" || plan === "premium";
+
   return (
     <div className="pr">
       <div className="pr-wrap">
@@ -97,9 +110,12 @@ export default function Pricing({ loggedIn, onBack }) {
                   ? <li key={f[0]} className="later">{f[0]} <span className="pr-soon">Soon</span></li>
                   : <li key={f}>{f}</li>)}
               </ul>
-              {plan === p.id ? <div className="pr-current">Your plan</div>
-                : p.id !== "free" && <button disabled={!loggedIn || !plan || !!busy} onClick={() => upgrade(p.id)}>
-                  {busy === p.id ? "Opening checkout…" : "Upgrade"}</button>}
+              {plan === p.id && <div className="pr-current">Your plan</div>}
+              {p.id !== "free" && (paid
+                ? <button disabled={!!busy} onClick={() => manage(p.id)}>
+                    {busy === p.id ? "Opening…" : plan === p.id ? "Manage or cancel" : "Switch plan"}</button>
+                : <button disabled={!loggedIn || !plan || !!busy} onClick={() => upgrade(p.id)}>
+                    {busy === p.id ? "Opening checkout…" : "Upgrade"}</button>)}
             </section>
           ))}
         </div>
