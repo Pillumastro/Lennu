@@ -11,7 +11,7 @@ import { useState, useEffect } from "react";
 import { supabase } from "./supabase";
 import { Chess } from "chess.js";
 import Square, { wood } from "./Square";
-import { loadBot, loadPractice } from "./saves";
+import { loadBot } from "./saves";
 
 const page = { minHeight: "100vh", background: "#111315", color: "white", fontFamily: "Arial, sans-serif", padding: 25 };
 const box = { maxWidth: 520, margin: "auto" };
@@ -87,8 +87,7 @@ const START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 const cards = [
   ["online", "Play a friend", "Send an invite link", "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3", true],
   ["bots", "Play Stockfish", "33 levels, 100 to 3200", START, false],
-  ["puzzles", "Puzzles", "A new checkmate every day", "6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1", false],
-  ["board", "Practice board", "Two players, one screen", "r2q1rk1/ppp2ppp/2np1n2/2b1p1B1/2B1P1b1/2NP1N2/PPP2PPP/R2Q1RK1 w - - 6 8", false]
+  ["puzzles", "Puzzles", "A new checkmate every day", "6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1", false]
 ];
 
 export function MiniBoard({ fen }) {
@@ -110,8 +109,6 @@ export function Menu({ profile, loggedIn, onSelect, onLogout }) {
   const [open, setOpen] = useState([]);
   const bot = loadBot();
   const botOpen = bot?.started && bot.history.length > 0 && !bot.over;
-  const practice = loadPractice();
-  const practiceOpen = practice.history().length > 0 && !practice.isGameOver();
 
   useEffect(() => {
     if (!id) return;
@@ -162,9 +159,9 @@ export function Menu({ profile, loggedIn, onSelect, onLogout }) {
     <div className="dash">
       <style>{css}</style>
       <SideBar profile={profile} loggedIn={loggedIn} active="menu" onSelect={onSelect} onLogout={onLogout} />
-      {(botOpen || practiceOpen || (loggedIn && open.length > 0)) && (
+      {(botOpen || (loggedIn && open.length > 0)) && (
         <details className="resume">
-          <summary>Continue playing ({(loggedIn ? open.length : 0) + !!botOpen + !!practiceOpen})</summary>
+          <summary>Continue playing ({(loggedIn ? open.length : 0) + !!botOpen})</summary>
           <div>
             {loggedIn && open.map(g => (
               <div key={g.id} className="row">
@@ -177,7 +174,6 @@ export function Menu({ profile, loggedIn, onSelect, onLogout }) {
               </div>
             ))}
             {botOpen && <div className="row"><span>Stockfish, {bot.elo}</span><button onClick={() => onSelect("bots")}>Open</button></div>}
-            {practiceOpen && <div className="row"><span>Practice board</span><button onClick={() => onSelect("board")}>Open</button></div>}
           </div>
         </details>
       )}
