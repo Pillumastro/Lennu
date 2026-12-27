@@ -3,6 +3,7 @@ import { supabase } from "./supabase";
 import Avatar from "./Avatar";
 import PlanBadge from "./PlanBadge";
 import Banner from "./Banner";
+import Flag, { FLAG_STYLES } from "./Flag";
 import { PLAN_NAMES, openPricing, usePlan } from "./plan";
 import { BADGE_COLOURS, EMOJIS, PREMIUM_BADGES, refreshPerks, usePerks } from "./perks";
 
@@ -70,6 +71,8 @@ export default function Customize({ profile, onClose }) {
       const banner = await supabase.rpc("set_profile_gif", { p_kind: "banner", p_path: paths.banner });
       if (banner.error) throw banner.error;
       delete uploaded.banner;
+      const flag = await supabase.rpc("set_flag_style", { p_style: values.flag_style ?? null });
+      if (flag.error) throw flag.error;
       // Tidy up GIFs that are no longer used
       for (const kind of Object.keys(GIFS)) {
         const bucket = supabase.storage.from(GIFS[kind].bucket);
@@ -126,7 +129,7 @@ export default function Customize({ profile, onClose }) {
           </div>
           <div className="cz-who">
             <Avatar profile={profile} size={88} perks={preview} />
-            <div className="cz-name">{profile.username} {paid && <PlanBadge plan={plan} color={values.badge_color} size={22} />} {values.emoji}</div>
+            <div className="cz-name">{profile.username} {paid && <PlanBadge plan={plan} color={values.badge_color} size={22} />} {values.emoji} <Flag code={profile.country} look={paid ? values.flag_style ?? null : null} /></div>
             <div className="cz-elo">{profile.elo} ELO</div>
             <div className="cz-plan">{PLAN_NAMES[plan] ?? ""}</div>
           </div>
@@ -149,6 +152,14 @@ export default function Customize({ profile, onClose }) {
                 {square("none", "No emoji", !values.emoji, !paid, () => set({ emoji: null }), "∅")}
                 {EMOJIS.map(e => square(e, e, values.emoji === e, !paid, () => set({ emoji: e }), e))}
               </div>
+              <p className="cz-hint" style={{ marginTop: 18 }}>{profile.country ? "Animate your country flag." : "Choose your country in Edit profile to use an animated flag."}</p>
+              {profile.country && <div className="cz-picks">
+                {[[null, "Plain"], ...Object.entries(FLAG_STYLES)].map(([id, label]) => (
+                  <button key={label} className="cz-flag" aria-pressed={(values.flag_style ?? null) === id} disabled={!paid} onClick={() => set({ flag_style: id })}>
+                    <Flag code={profile.country} look={id} />{label}
+                  </button>
+                ))}
+              </div>}
             </>}
             {tab === "Motion" && <>
               {toggle("ring", "Animated ring", "A turning gold ring around your picture")}

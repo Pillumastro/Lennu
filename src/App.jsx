@@ -546,7 +546,7 @@ function App() {
           {profile && (
             <div style={{ marginBottom: 20 }}>
               <Avatar profile={profile} size={72} />
-              <h3>{profile.username} <Flag code={profile.country} /></h3>
+              <h3>{profile.username} <Flag code={profile.country} id={profile.id} /></h3>
               <p style={{ color: "#81b64c", fontSize: 24 }}>
                 {profile.elo} ELO
               </p>

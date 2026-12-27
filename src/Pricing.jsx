@@ -34,6 +34,7 @@ const ROWS = [
   ["More board and piece themes", N, S, S],
   ["Badge colours and emoji", N, Y, Y],
   ["GIF profile picture and banner", N, Y, Y],
+  ["Animated country flag", N, Y, Y],
   ["Animated picture ring", N, N, Y],
   ["Opening explorer", N, S, S],
   ["More daily puzzles", N, S, S],

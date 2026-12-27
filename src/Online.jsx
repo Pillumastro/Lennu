@@ -34,7 +34,7 @@ function PlayerBar({ player, side, onOpen, time }) {
         <Avatar profile={player} size={40} />
         {player ? `${player.username} (${player.elo})` : side ? "Waiting..." : "Opponent"}
         {player && <PlayerTags id={player.id} />}
-        <Flag code={player?.country} />
+        <Flag code={player?.country} id={player?.id} />
         <span style={{ color: "#aaa" }}>{side}</span>
       </button>
       {time != null && <span style={{ marginLeft: 8, padding: "6px 12px", borderRadius: 6, background: "#343a40", fontSize: 20, fontWeight: "bold" }}>{clockText(time)}</span>}

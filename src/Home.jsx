@@ -204,7 +204,7 @@ export function Menu({ profile, loggedIn, onSelect, onLogout }) {
               return (
                 <div key={g.id} className="row game">
                   <div className="thumb">{g.pgn && <HistoryBoard pgn={g.pgn} flip={mine === "Black"} />}</div>
-                  <span className="who">vs <Avatar profile={opponent} size={24} /> {opponent?.username ?? "Unknown"} <Flag code={opponent?.country} /></span>
+                  <span className="who">vs <Avatar profile={opponent} size={24} /> {opponent?.username ?? "Unknown"} <Flag code={opponent?.country} id={opponent?.id} /></span>
                   <span className={`mark ${outcome.toLowerCase()}`} role="img" aria-label={outcome} title={outcome}>{{ Win: "+", Loss: "−", Draw: "=" }[outcome]}</span>
                   <span style={{ color: "#aaa" }}>{new Date(g.created_at).toLocaleDateString()}</span>
                   <span className="actions">
@@ -289,7 +289,7 @@ export function Records({ userId, view, onBack }) {
                 style={{ ...link, color: "white", fontSize: 18, display: "inline-flex", alignItems: "center", gap: 8 }}>
                 <Avatar profile={r.opponent} size={32} />
                 {r.opponent.username}
-                <Flag code={r.opponent.country} />
+                <Flag code={r.opponent.country} id={r.opponent.id} />
               </button>
             ) : r.bot ? `Stockfish, ${r.bot} ELO` : "Unknown"}
             <div style={{ color: "#aaa", fontSize: 14, marginTop: 4 }}>You played {r.mine}, started {r.date}</div>

@@ -19,7 +19,7 @@ export default function BotPlayer({ bot, profile, elo }) {
       {bot ? <Knight /> : <Avatar profile={profile} size={44} />}
       <div>
         <div style={{ fontWeight: "bold" }}>
-          {bot ? "Stockfish" : profile?.username ?? "You"} {!bot && <PlayerTags id={profile?.id} />} {!bot && <Flag code={profile?.country} />}
+          {bot ? "Stockfish" : profile?.username ?? "You"} {!bot && <PlayerTags id={profile?.id} />} {!bot && <Flag code={profile?.country} id={profile?.id} />}
         </div>
         {elo != null && <div style={{ color: "#aaa", fontSize: 14 }}>{elo} ELO</div>}
       </div>

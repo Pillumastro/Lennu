@@ -75,7 +75,7 @@ function ProfileForm({ profile, onSaved, onBack }) {
           <Avatar profile={profile} size={120} />
           <button type="button" style={{ ...button, marginBottom: 12 }} onClick={() => setEditing(true)}>Edit Profile Picture</button>
         </div>
-        <h2>{profile.username} <Flag code={profile.country} /></h2>
+        <h2>{profile.username} <Flag code={profile.country} id={profile.id} /></h2>
         <p style={{ color: "#81b64c" }}>{profile.elo} ELO</p>
         {profile.joined_at && <p style={note}>Joined {day(profile.joined_at)}</p>}
 
@@ -199,7 +199,7 @@ export default function Profile({ profile, onSaved, onSelect, onLogout }) {
           <Banner path={perks?.banner_path} height={160} style={{ borderRadius: 8, flexBasis: "100%" }} />
           <Avatar profile={profile} size={104} />
           <div>
-            <h1>{profile.username} <PlayerTags id={id} size={28} /> <Flag code={profile.country} /></h1>
+            <h1>{profile.username} <PlayerTags id={id} size={28} /> <Flag code={profile.country} id={id} /></h1>
             <b style={{ color: "#81b64c", fontSize: 22 }}>{profile.elo} ELO</b>
             {profile.joined_at && <p>Joined {day(profile.joined_at)}</p>}
             {profile.bio && <p>{profile.bio}</p>}

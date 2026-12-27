@@ -28,7 +28,7 @@ export default function SideBar({ profile, loggedIn, active, onSelect }) {
         {profile && (
           <button className="me" onClick={() => onSelect("profile")}>
             <Avatar profile={profile} size={36} />
-            <span><b>{profile.username} <PlayerTags id={profile.id} /></b><small>{profile.elo} ELO <Flag code={profile.country} /></small></span>
+            <span><b>{profile.username} <PlayerTags id={profile.id} /></b><small>{profile.elo} ELO <Flag code={profile.country} id={profile.id} /></small></span>
           </button>
         )}
         <div className="tools">

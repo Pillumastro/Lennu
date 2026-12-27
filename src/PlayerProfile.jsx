@@ -50,7 +50,7 @@ export default function PlayerProfile({ player, onClose, onEdit, noGames }) {
       <div role="dialog" aria-modal="true" style={card} onClick={e => e.stopPropagation()}>
         <Banner path={perks?.banner_path} height={90} style={{ width: "calc(100% + 56px)", margin: "-28px -28px 16px" }} />
         <Avatar profile={player} size={120} />
-        <h2 style={{ color: "white", margin: "14px 0 4px" }}>{player.username}<PlayerTags id={player.id} size={22} /> <Flag code={player.country} /></h2>
+        <h2 style={{ color: "white", margin: "14px 0 4px" }}>{player.username}<PlayerTags id={player.id} size={22} /> <Flag code={player.country} id={player.id} /></h2>
         <p style={{ color: "#81b64c", fontSize: 22 }}>{player.elo} ELO</p>
         {player.bio && <p style={{ color: "#aaa", marginTop: 8 }}>{player.bio}</p>}
         <p style={{ color: "#aaa", marginTop: 8 }}>
