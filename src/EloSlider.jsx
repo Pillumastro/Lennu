@@ -1,6 +1,6 @@
 import { LEVELS } from "./engine";
 
-const MARKS = [1, 5, 7, 8, 10, 12]; // 250, 1000, 1700, 2000, 2500, 3200
+const MARKS = [1, 5, 8, 10, 12]; // 250, 1000, 2000, 2500, 3200: far enough apart not to overlap
 const last = LEVELS.length - 1;
 // Keeps ticks and numbers lined up with the centre of the 26px knob
 const at = i => `calc(13px + (100% - 26px) * ${i / last})`;
