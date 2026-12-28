@@ -9,7 +9,7 @@ const PLANS = [
   { id: "free", price: "€0", line: "A complete game of chess", features: [
     "Unlimited online play", "All 13 Stockfish levels", "3 full game reviews a day", "All your game history"] },
   { id: "plus", price: "€2.99", line: "Study without limits", features: [
-    "Everything in Free", "Unlimited game reviews", "Opening explanations",
+    "Everything in Free", "No ads", "Unlimited game reviews", "Opening explanations",
     ["Advanced stats and graphs"], "GIF picture and banner, badge colours and name emoji", ["More daily puzzles"]] },
   { id: "premium", price: "€4.99", line: "A plan to improve", features: [
     "Everything in Plus", "Animated picture ring", ["Deep Stockfish analysis"], ["Accuracy and weakness reports"],
@@ -25,6 +25,7 @@ const ROWS = [
   ["Basic statistics", Y, Y, Y],
   ["Opening library", Y, Y, Y],
   ["Game reviews and analysis", "3 a day", "Unlimited", "Unlimited"],
+  ["No ads", N, Y, Y],
   ["Opening explanations", N, Y, Y],
   ["Friends and clubs", S, S, S],
   ["Achievements", S, S, S],

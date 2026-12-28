@@ -28,6 +28,9 @@ export default function Settings({ onBack, loggedIn, onLogout }) {
           ))}
         </div>
         <p style={{ color: "#aaa", fontSize: 14, marginTop: 10 }}>Saved on this device.</p>
+        <p style={{ color: "#aaa", fontSize: 14, marginTop: 10 }}>
+          Diamond icon from <a href="https://www.flaticon.com/free-icons/premium" target="_blank" rel="noreferrer" style={{ color: "#81b64c" }}>Flaticon</a>
+        </p>
         <button style={{ ...button, background: "#343a40", width: "100%", marginTop: 24 }} onClick={onBack}>Back to menu</button>
         <button style={{ ...button, background: "#b23b36", width: "100%", marginTop: 10 }} onClick={onLogout}>
           {loggedIn ? "Log out" : "Exit guest"}
