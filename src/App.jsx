@@ -17,7 +17,6 @@ import Puzzles from "./Puzzles";
 import Settings from "./Settings";
 import Pricing from "./Pricing";
 import Profile from "./Profile";
-import GlobalRating from "./GlobalRating";
 import { Menu, Records } from "./Home";
 
 const pieces = {
@@ -418,12 +417,8 @@ function App() {
     return <Profile profile={profile} onSaved={setProfile} onSelect={setView} onLogout={logout} />;
   }
 
-  if (session && view === "ranking") {
-    return <GlobalRating userId={userId} profile={profile} onSelect={setView} onLogout={logout} />;
-  }
-
   if (view === "settings") {
-    return <Settings profile={profile} onSelect={setView} loggedIn={!!session} onLogout={logout} />;
+    return <Settings onBack={() => setView("menu")} loggedIn={!!session} onLogout={logout} />;
   }
 
   if (view === "openings") {

@@ -15,6 +15,12 @@ const PLANS = [
     ["Stats that show weak spots"], ["Guided training lessons"]] }
 ];
 
+// Where each piece of the celebration burst flies to
+const BURST = Array.from({ length: 28 }, (_, i) => {
+  const a = i / 28 * Math.PI * 2, r = 170 + (i % 4) * 45;
+  return { "--x": `${Math.round(Math.cos(a) * r)}px`, "--y": `${Math.round(Math.sin(a) * r)}px`, "--s": `${9 + (i % 3) * 6}px`, "--k": i % 5 };
+});
+
 const SPARKS = [[34, 14, 24], [78, 24, 16], [76, 58, 28], [22, 56, 13]];
 
 export default function Pricing({ loggedIn, onBack }) {
@@ -62,10 +68,14 @@ export default function Pricing({ loggedIn, onBack }) {
       {message && <p className="pr-note" role="alert">{message}</p>}
       <div className="pr-cards">
         {PLANS.map(p => (
-          <section key={p.id} className={`pr-card ${p.id}`}>
+          <div key={p.id} className={`pr-slot ${p.id}`}>
+          <section className={`pr-card ${p.id}`}>
             <div className="pr-top">
               {p.ribbon && <div className="pr-ribbon">{p.ribbon}</div>}
               {SPARKS.map(([x, y, size]) => <i key={x} className="pr-spark" style={{ left: `${x}%`, top: `${y}%`, width: size, height: size }} />)}
+              {p.id !== "free" && [0, 1, 2].map(k => (
+                <span key={k} className="pr-orbit" style={{ "--d": `${k * -2}s` }} aria-hidden="true"><img src={`/${p.id}.png`} alt="" /></span>
+              ))}
               {p.id === "free" ? <div className="pr-art" aria-hidden="true">♞</div>
                 : <img className="pr-art" src={`/${p.id}.png`} alt="" />}
               <h2>{PLAN_NAMES[p.id].replace("Chess ", "")}</h2>
@@ -83,6 +93,8 @@ export default function Pricing({ loggedIn, onBack }) {
                     {busy === p.id ? "Opening checkout…" : p.button}</button>}
             </div>
           </section>
+            {p.id !== "free" && BURST.map((style, i) => <i key={i} className="pr-bit" style={style} aria-hidden="true" />)}
+          </div>
         ))}
       </div>
       {!loggedIn && <p className="pr-note">Log in to upgrade.</p>}

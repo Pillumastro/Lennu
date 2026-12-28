@@ -16,7 +16,7 @@ export default function SideBar({ profile, loggedIn, active, onSelect }) {
   const [open, setOpen] = useState("");
   const plan = usePlan();
   const perks = usePerks(profile?.id);
-  const links = [["online", "Play online", !loggedIn], ["bots", "Bots"], ["puzzles", "Puzzles"], ["openings", "Openings"], ["ranking", "Global Rating", !loggedIn],
+  const links = [["online", "Play online", !loggedIn], ["bots", "Bots"], ["puzzles", "Puzzles"], ["openings", "Openings"],
     ["history", "History", !loggedIn], ["stats", "Stats", !loggedIn], ["profile", "Profile", !profile]];
 
   return (
@@ -35,7 +35,7 @@ export default function SideBar({ profile, loggedIn, active, onSelect }) {
           <button aria-label="Notifications" aria-expanded={open === "bell"} onClick={() => setOpen(open === "bell" ? "" : "bell")}><Icon d={BELL} /></button>
           <button aria-label="Settings" onClick={() => onSelect("settings")}><Gear /></button>
           {plan && plan !== "free"
-            ? <button className="member" aria-label={`Your plan: ${PLAN_NAMES[plan]}`} onClick={() => onSelect("pricing")}><PlanBadge plan={plan} color={perks?.badge_color} size={24} /></button>
+            ? <button className="member" aria-label={`Your plan: ${PLAN_NAMES[plan]}`} onClick={() => onSelect("pricing")}><PlanBadge plan={plan} color={perks?.badge_color} size={30} /></button>
             : <button className="upgrade" onClick={() => onSelect("pricing")}>Upgrade</button>}
         </div>
       </div>
