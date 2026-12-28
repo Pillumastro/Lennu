@@ -1,4 +1,5 @@
-import { createElement, useEffect, useState } from "react";
+import { createElement, useEffect, useRef, useState } from "react";
+import { getPref } from "./prefs";
 import "./promotion.css";
 
 const CHOICES = { q: "queen", r: "rook", b: "bishop", n: "knight" };
@@ -25,6 +26,15 @@ export default function PromotionPicker({ chess, move, flipped, onPick, onCancel
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   });
+
+  // "Always promote to a queen" picks at once, and only once
+  const auto = getPref("autoQueen"), picked = useRef(false);
+  useEffect(() => {
+    if (!auto || picked.current) return;
+    picked.current = true;
+    onPick("q");
+  }, []);
+  if (auto) return null;
 
   const colour = chess.get(move.from).color === "w" ? "white" : "black";
   const file = "abcdefgh".indexOf(move.to[0]);

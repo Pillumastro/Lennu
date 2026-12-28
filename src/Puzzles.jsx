@@ -6,6 +6,7 @@ import PromotionPicker, { usePromotion, isPromotion } from "./PromotionPicker";
 import { useMoveSound } from "./sounds";
 import { useSlide } from "./slide";
 import { toMove } from "./engine";
+import { getPref } from "./prefs";
 import PUZZLES from "./puzzles.json";
 
 // Every solution in puzzles.json was checked with Stockfish
@@ -114,6 +115,13 @@ export default function Puzzles({ profile, loggedIn, onSelect }) {
     }
     save(values);
   }, [solved]);
+
+  // Moves on by itself in practice, if chosen in Settings
+  useEffect(() => {
+    if (!solved || showing || mode !== "practice" || !getPref("nextPuzzle")) return;
+    const id = setTimeout(() => { restart(); save({ done: [...new Set([...(saved.done ?? []), index])], next: (index + 1) % PUZZLES.length }); }, 1500);
+    return () => clearTimeout(id);
+  }, [solved, showing, mode]);
 
   function tryMove(from, to, piece) {
     const uci = from + to + (piece || "");

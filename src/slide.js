@@ -1,10 +1,12 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { clearMarks } from "./marks";
+import { getPref } from "./prefs";
 
 export const SPEEDS = [["Off", 0], ["Fast", 200], ["Normal", 500], ["Slow", 900], ["Very slow", 1500]];
 const KEY = "1chess-move-speed";
 
 export function getSpeed() {
+  if (getPref("calm")) return 0;
   try {
     const saved = localStorage.getItem(KEY);
     if (saved !== null && SPEEDS.some(([, ms]) => ms === Number(saved))) return Number(saved);

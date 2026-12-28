@@ -87,3 +87,4 @@
 @keyframes badge-glint { 0%, 55% { transform: translateX(-30px) skewX(-20deg); } 85%, 100% { transform: translateX(45px) skewX(-20deg); } }
 @keyframes badge-spark { 0%, 100% { transform: scale(.4) rotate(0); opacity: .5; } 50% { transform: scale(1.15) rotate(45deg); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .plan-badge .glint, .plan-badge .spark { animation: none; } }
+.calm .flag-glow, .calm .flag-wave i, .calm .flag-ball, .calm .flag-ball i, .calm .plan-badge .glint, .calm .plan-badge .spark { animation: none; }

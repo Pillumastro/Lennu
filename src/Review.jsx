@@ -5,6 +5,7 @@ import Square, { wood } from "./Square";
 import { KINDS, chance, classify } from "./classify";
 import { playMove, soundOn, setSound } from "./sounds";
 import { getSpeed } from "./slide";
+import { getPref } from "./prefs";
 import { DAILY_REVIEWS } from "./reviewLimit";
 import ReviewGate from "./ReviewGate";
 import "./review.css";
@@ -159,7 +160,7 @@ function ReviewScreen({ pgn, color = "w", onClose, left }) {
   const [better, setBetter] = useState(false); // show the position before, with the better move
   const [listed, setListed] = useState(false); // show the list of better moves
   const [choice, setChoice] = useState(null); // the move picked from that list
-  const [arrows, setArrows] = useState(true);
+  const [arrows, setArrows] = useState(() => getPref("bestArrow"));
   const [sound, setOn] = useState(soundOn);
   const board = useRef(null), list = useRef(null), previous = useRef(0);
   const go = n => { setBetter(false); setListed(false); setChoice(null); setPly(Math.max(0, Math.min(moves.length, n))); };
@@ -220,7 +221,7 @@ function ReviewScreen({ pgn, color = "w", onClose, left }) {
   const side = c => <div className="rv-side"><i className={c} />{c === "w" ? "White" : "Black"}</div>;
   const move = i => moves[i] ? (
     <button className={`rv-move${["Brilliant", "Inaccuracy", "Mistake", "Blunder"].includes(kinds[i]) ? ` ${kinds[i].toLowerCase()}` : ""}`} aria-current={ply === i + 1 || undefined} onClick={() => go(i + 1)}>
-      {moves[i].san}{["Book", "Brilliant", "Great", "Inaccuracy", "Mistake", "Blunder"].includes(kinds[i]) && <Badge kind={kinds[i]} />}
+      {moves[i].san}{getPref("moveIcons") && ["Book", "Brilliant", "Great", "Inaccuracy", "Mistake", "Blunder"].includes(kinds[i]) && <Badge kind={kinds[i]} />}
     </button>
   ) : <span />;
 
@@ -235,10 +236,10 @@ function ReviewScreen({ pgn, color = "w", onClose, left }) {
         <section className="rv-play">
           {side(flip ? "w" : "b")}
           <div className="rv-row">
-            <div className={`rv-bar${flip ? " flip" : ""}`} role="img" aria-label={`Evaluation ${current ? text(current) : "pending"}`}>
+            {getPref("evalBar") && <div className={`rv-bar${flip ? " flip" : ""}`} role="img" aria-label={`Evaluation ${current ? text(current) : "pending"}`}>
               <div style={{ height: `${white * 100}%` }} />
               <span className={(white >= 0.5) !== flip ? "low" : "high"}>{current ? text(current).replace("+", "") : "…"}</span>
-            </div>
+            </div>}
             <div className="rv-board" ref={board}>
               {cells.map(({ piece, square, light }, i) => (
                 <div key={square} data-at={square} className="cg-wrap rv-square" style={{ background: !comparing && kind === "Great" && (played.from === square || played.to === square)

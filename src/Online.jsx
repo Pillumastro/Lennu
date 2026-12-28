@@ -5,7 +5,8 @@ import Review from "./Review";
 import GameActions from "./GameActions";
 import { useState, useEffect, useRef } from "react";
 import { Chess } from "chess.js";
-import { useMoveSound } from "./sounds";
+import { useMoveSound, warnSound } from "./sounds";
+import { getPref } from "./prefs";
 import { useSlide } from "./slide";
 import { premoveTargets } from "./premove";
 import Square, { wood, squareProps, castleTarget } from "./Square";
@@ -29,17 +30,18 @@ function clockText(ms) {
 }
 
 function PlayerBar({ player, side, onOpen, time, turn }) {
+  const low = getPref("lowTime") && turn && time != null && time < 20000;
   return (
     <div style={{ margin: "8px 0" }}>
       <button disabled={!player} onClick={() => onOpen(player)}
         style={{ background: "none", border: "none", color: "white", fontSize: 16, cursor: player ? "pointer" : "default", display: "inline-flex", alignItems: "center", gap: 10 }}>
         <Avatar profile={player} size={40} />
-        {player ? `${player.username} (${player.elo})` : side ? "Waiting..." : "Opponent"}
+        {player ? getPref("ratings") ? `${player.username} (${player.elo})` : player.username : side ? "Waiting..." : "Opponent"}
         {player && <PlayerTags id={player.id} />}
         <Flag code={player?.country} id={player?.id} />
         <span style={{ color: "#aaa" }}>{side}</span>
       </button>
-      {time != null && <span style={{ marginLeft: 8, padding: "6px 12px", borderRadius: 6, background: turn ? "#81b64c" : "#343a40", fontSize: 20, fontWeight: "bold" }}>{clockText(time)}</span>}
+      {time != null && <span style={{ marginLeft: 8, padding: "6px 12px", borderRadius: 6, background: low ? "#d0433b" : turn ? "#81b64c" : "#343a40", fontSize: 20, fontWeight: "bold" }}>{clockText(time)}</span>}
     </div>
   );
 }
@@ -136,6 +138,7 @@ export default function Online({ userId, onExit, menu }) {
   const targets = selected ? chess.moves({ square: selected, verbose: true }).map(m => m.to) : [];
 
   const [premove, setPremove] = useState(null);
+  const [pending, setPending] = useState(null); // a move waiting for "Confirm move"
   const playing = game?.status === "active";
   const [promotion, askPromotion, cancelPromotion] = usePromotion(myTurn ? chess.fen() : "");
 
@@ -153,6 +156,11 @@ export default function Online({ userId, onExit, menu }) {
     return timed && chess.turn() === c ? ms - Math.max(0, now + skew - Date.parse(game.turn_started_at)) : ms;
   };
   const flagged = timed && timeLeft(chess.turn()) <= 0;
+  // One warning sound when your own clock drops under 20 seconds
+  const hurry = timed && myTurn && !!game.base_seconds && timeLeft(color) < 20000;
+  useEffect(() => { if (hurry && getPref("lowTime")) warnSound(); }, [hurry]);
+  // A waiting move is dropped if the position or the game changes
+  useEffect(() => setPending(null), [game?.pgn, game?.status, gameId]);
   useEffect(() => {
     if (!flagged) return;
     const flag = () => call({ action: "flag", gameId }).then(setGame).catch(() => {});
@@ -256,6 +264,9 @@ export default function Online({ userId, onExit, menu }) {
     }
   }
 
+  // Sends the move, or holds it until it is confirmed
+  const choose = (from, to, piece) => getPref("confirmMove") ? setPending({ from, to, piece }) : send(from, to, piece);
+
   // Plays the premove once it is your turn, if it is legal by then
   useEffect(() => {
     if (!premove || !myTurn) return;
@@ -268,7 +279,9 @@ export default function Online({ userId, onExit, menu }) {
   async function click(square) {
     if (past) return live();
     if (!playing || promotion) return;
+    if (pending) return setPending(null);
     if (!myTurn) {
+      if (!getPref("premoves")) return;
       setPremove(null);
       if (!premove && premoveTargets(chess, selected).includes(square)) {
         setPremove({ from: selected, to: square });
@@ -280,7 +293,7 @@ export default function Online({ userId, onExit, menu }) {
     if (targets.includes(to)) {
       setSelected(null);
       if (isPromotion(chess, selected, to)) askPromotion(selected, to);
-      else send(selected, to);
+      else choose(selected, to);
     } else {
       setSelected(chess.get(square)?.color === color ? square : null);
     }
@@ -296,7 +309,7 @@ export default function Online({ userId, onExit, menu }) {
   if (reviewing) return <Review pgn={game.pgn} color={color} onClose={() => setReviewing(false)} />;
 
   return (
-    <GameShell {...menu} active="online" onSelect={to => { quit(); menu.onSelect(to); }}>
+    <GameShell {...menu} playing={playing} active="online" onSelect={to => { quit(); menu.onSelect(to); }}>
     <div style={{ minHeight: "100vh", background: "#111315", color: "white", fontFamily: "Arial, sans-serif", padding: 20, textAlign: "center" }}>
       {error && <p style={{ color: "#f0c674" }}>{error}</p>}
       {(game || !gameId) && (
@@ -316,8 +329,9 @@ export default function Online({ userId, onExit, menu }) {
           {past && <div style={{ margin: "8px 0" }}><button onClick={live} style={{ background: "#f0c674", border: "none", borderRadius: 7, padding: "8px 12px", cursor: "pointer" }}>Viewing an earlier move. Back to current</button></div>}
           <div style={{ display: "grid", gridTemplateColumns: "repeat(8, min(calc((100vw - 64px - var(--side, 0px)) / 8), 11vh, 90px))", justifyContent: "center", position: "relative", width: "fit-content", margin: "0 auto" }}>
             {cells.map(({ piece, square, light }, index) => {
-              const ghost = !past && playing && premove?.to === square;
-              const shown = ghost ? chess.get(premove.from) : !past && playing && premove?.from === square ? null : piece;
+              const waiting = pending ?? premove;
+              const ghost = !past && playing && waiting?.to === square;
+              const shown = ghost ? chess.get(waiting.from) : !past && playing && waiting?.from === square ? null : piece;
               const dot = past ? false : myTurn ? targets.includes(square) : playing && premoveTargets(chess, selected).includes(square);
               return (
               <div key={square} className="cg-wrap" {...squareProps(square, click, !past && playing && piece?.color === color)} style={{
@@ -332,8 +346,12 @@ export default function Online({ userId, onExit, menu }) {
               );
             })}
             {promotion && <PromotionPicker chess={chess} move={promotion} flipped={color === "b"} onCancel={cancelPromotion}
-              onPick={p => { cancelPromotion(); send(promotion.from, promotion.to, p); }} />}
+              onPick={p => { cancelPromotion(); choose(promotion.from, promotion.to, p); }} />}
           </div>
+          {pending && <div style={{ marginTop: 8 }}>
+            <button style={btn} onClick={() => { setPending(null); send(pending.from, pending.to, pending.piece); }}>Confirm move</button>
+            <button style={{ ...btn, background: "#343a40" }} onClick={() => setPending(null)}>Cancel</button>
+          </div>}
           <Captured chess={board} color={color} />
           <PlayerBar {...mine} time={timeLeft(color)} turn={myTurn} onOpen={setViewing} />
         </div>

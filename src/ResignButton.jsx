@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { getPref } from "./prefs";
 
 const base = { color: "white", border: "none", padding: 13, borderRadius: 7, cursor: "pointer", fontSize: 16 };
 
@@ -9,7 +10,7 @@ export default function ResignButton({ onResign, disabled, style, children = "Re
   if (!asking || disabled) {
     return (
       <button style={{ ...base, background: "#81b64c", ...style, ...(disabled ? { opacity: 0.45, cursor: "default" } : null) }}
-        disabled={disabled} onClick={() => setAsking(true)}>
+        disabled={disabled} onClick={() => (getPref("confirmResign") ? setAsking(true) : onResign())}>
         {children}
       </button>
     );

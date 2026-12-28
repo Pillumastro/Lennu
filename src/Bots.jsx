@@ -6,6 +6,7 @@ import ResignButton from "./ResignButton";
 import { useState, useEffect, useMemo, useRef } from "react";
 import { Chess } from "chess.js";
 import { useMoveSound } from "./sounds";
+import { getPref } from "./prefs";
 import { useSlide, getSpeed } from "./slide";
 import { premoveTargets } from "./premove";
 import Square, { wood, squareProps, castleTarget } from "./Square";
@@ -200,6 +201,7 @@ export default function Bots({ onExit, profile, menu }) {
     if (past) return live();
     if (over || promotion) return;
     if (!myTurn) {
+      if (!getPref("premoves")) return;
       setPremove(null);
       if (!premove && premoveTargets(game, selected).includes(square)) {
         setPremove({ from: selected, to: square });
@@ -242,7 +244,7 @@ export default function Bots({ onExit, profile, menu }) {
   if (color === "b") squares.reverse();
 
   return (
-    <GameShell {...menu} active="bots">
+    <GameShell {...menu} playing={!over} active="bots">
     <div style={page}>
       <main style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 24, flexWrap: "wrap" }}>
         <div>

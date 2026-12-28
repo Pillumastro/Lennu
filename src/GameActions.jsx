@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import ResignButton from "./ResignButton";
+import { getPref } from "./prefs";
 
 // The buttons under an online game: draw offer and resign while playing, review and rematch afterwards
 const css = `
@@ -37,6 +38,12 @@ export default function GameActions({ game, chess, userId, color, now, onAction,
     const id = setTimeout(() => tick(n => n + 1), 60500 - offerAge);
     return () => clearTimeout(id);
   }, [live, game.rematch_offer_at]);
+
+  // Offers you have switched off in Settings are declined for you
+  const unwantedDraw = !getPref("draws") && game.status === "active" && !!game.draw_offer && game.draw_offer !== userId;
+  const unwantedRematch = !getPref("rematches") && game.status === "finished" && live && game.rematch_offer !== userId && !game.rematch_id;
+  useEffect(() => { if (unwantedDraw) onAction("declineDraw"); }, [unwantedDraw]);
+  useEffect(() => { if (unwantedRematch) onAction("clearRematch"); }, [unwantedRematch]);
 
   const button = (label, onClick, go, disabled) => (
     <button className={go ? "ga-btn ga-go" : "ga-btn"} disabled={busy || disabled} onClick={onClick}>{label}</button>

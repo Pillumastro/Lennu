@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { getPref } from "./prefs";
 
 let ctx;
 const buffers = {};
@@ -23,7 +24,9 @@ async function play(name) {
   if (!soundOn()) return;
   const a = audio(), source = a.createBufferSource();
   source.buffer = await buffers[name];
-  source.connect(a.destination);
+  const volume = a.createGain();
+  volume.gain.value = getPref("volume") / 100;
+  source.connect(volume).connect(a.destination);
   source.start();
 }
 
@@ -47,3 +50,5 @@ function soundName(move, position, ended) {
   return position.isCheck() ? "check" : f.includes("e") ? "enpassant" : f.includes("c") ? "capture" : /[kq]/.test(f) ? "castle" : "move";
 }
 export const playMove = (move, position, ended) => play(soundName(move, position, ended)).catch(() => {});
+export const previewSound = () => play("move").catch(() => {});
+export const warnSound = () => play("check").catch(() => {});

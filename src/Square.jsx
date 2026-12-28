@@ -1,5 +1,6 @@
 import { createElement } from "react";
 import { setDragged } from "./slide";
+import { PIECES, THEMES, getPref } from "./prefs";
 
 // Piece art: the openly licensed "cburnett" set, as packaged with chessground (GPL-3.0)
 const PIECE_CSS = "https://cdn.jsdelivr.net/npm/chessground@9.2.1/assets/chessground.cburnett.css";
@@ -7,13 +8,19 @@ const names = { k: "king", q: "queen", r: "rook", b: "bishop", n: "knight", p: "
 
 export function wood(light, selected) {
   if (selected) return "#baca44";
+  const theme = THEMES[getPref("theme")] ?? THEMES.wood;
+  const colour = theme.colours[light ? 0 : 1];
   // "fixed" makes each square show a different part of the grain
-  return `url(/wood-${light ? "light" : "dark"}.jpg) fixed, ${light ? "#d8b47e" : "#8e623e"}`;
+  return theme.picture ? `url(/wood-${light ? "light" : "dark"}.jpg) fixed, ${colour}` : colour;
 }
 
 // Contents of one square: piece plus the edge coordinates. index is the position on screen.
 export default function Square({ piece, square, index, light, dot, gray }) {
-  const label = { position: "absolute", fontSize: "min(2.6vw, 15px)", lineHeight: 1, fontWeight: "bold", color: light ? "#8c5f3b" : "#ead3a8", pointerEvents: "none" };
+  const theme = THEMES[getPref("theme")] ?? THEMES.wood;
+  const tone = PIECES[getPref("pieces")] ?? PIECES.ivory;
+  const bold = getPref("boldHints");
+  const label = { position: "absolute", fontSize: getPref("bigCoords") ? "min(3.6vw, 20px)" : "min(2.6vw, 15px)", lineHeight: 1, fontWeight: "bold", color: theme.picture ? (light ? "#8c5f3b" : "#ead3a8") : theme.colours[light ? 1 : 0], pointerEvents: "none" };
+  if (!getPref("legal")) dot = false;
   return (
     <>
       <link rel="stylesheet" href={PIECE_CSS} precedence="default" />
@@ -23,14 +30,14 @@ export default function Square({ piece, square, index, light, dot, gray }) {
         "aria-label": `${piece.color === "w" ? "white" : "black"} ${names[piece.type]}`,
         style: {
           width: "100%", height: "100%", backgroundSize: "cover", pointerEvents: "none",
-          filter: gray ? "grayscale(1) opacity(0.6)" : piece.color === "w" ? "sepia(0.25)" : "brightness(1.15) sepia(0.2)"
+          filter: gray ? "grayscale(1) opacity(0.6)" : piece.color === "w" ? tone.white : tone.black
         }
       })}
       {/* A piece that can be captured gets a ring, an empty square gets a dot */}
-      {dot && piece && <span data-hint="capture" style={{ position: "absolute", inset: 0, borderRadius: "50%", border: "5px solid #0007", boxSizing: "border-box", zIndex: 1, pointerEvents: "none" }} />}
-      {dot && !piece && <span style={{ position: "absolute", top: "36%", left: "36%", width: "28%", height: "28%", borderRadius: "50%", background: "#0006", zIndex: 1, pointerEvents: "none" }} />}
-      {index % 8 === 0 && <span style={{ ...label, top: 3, left: 3 }}>{square[1]}</span>}
-      {index >= 56 && <span style={{ ...label, bottom: 3, right: 3 }}>{square[0]}</span>}
+      {dot && piece && <span data-hint="capture" style={{ position: "absolute", inset: 0, borderRadius: "50%", border: bold ? "6px solid #0a7cff" : "5px solid #0007", boxSizing: "border-box", zIndex: 1, pointerEvents: "none" }} />}
+      {dot && !piece && <span style={{ position: "absolute", top: "36%", left: "36%", width: "28%", height: "28%", borderRadius: "50%", background: bold ? "#0a7cff" : "#0006", zIndex: 1, pointerEvents: "none" }} />}
+      {getPref("coords") && index % 8 === 0 && <span style={{ ...label, top: 3, left: 3 }}>{square[1]}</span>}
+      {getPref("coords") && index >= 56 && <span style={{ ...label, bottom: 3, right: 3 }}>{square[0]}</span>}
     </>
   );
 }
