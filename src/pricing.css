@@ -28,7 +28,7 @@ div.pr-art { text-shadow: 0 12px 14px #0007; }
 .pr button:focus-visible { outline: 3px solid #a7d676; outline-offset: 3px; }
 
 /* Entrance: Free fades in, then Plus and Premium rise and bounce into place */
-@media (prefers-reduced-motion: no-preference) {
+@media all {
   .pr h1 { animation: pr-fade 0.6s both; }
   .pr-card.free { animation: pr-fade 0.9s 0.1s both; }
   .pr-card.plus { animation: pr-rise 0.9s 0.35s cubic-bezier(.2, 1.4, .4, 1) both; }
@@ -51,7 +51,7 @@ div.pr-art { text-shadow: 0 12px 14px #0007; }
 .pr-orbit img { display: block; width: 100%; height: 100%; filter: drop-shadow(0 0 6px #fff9); }
 img.pr-art { position: relative; z-index: 1; }
 .pr-top h2, .pr-top p { position: relative; z-index: 3; }
-@media (prefers-reduced-motion: no-preference) { .pr-orbit { display: block; } }
+@media all { .pr-orbit { display: block; } }
 @keyframes pr-fade { from { opacity: 0; } }
 @keyframes pr-rise { from { opacity: 0; transform: translateY(120px) scale(0.85); } }
 @keyframes pr-spin { to { rotate: 360deg; } }
@@ -71,7 +71,7 @@ img.pr-art { position: relative; z-index: 1; }
 .pr-bit:nth-of-type(3n) { background: #fff; }
 .pr-bit:nth-of-type(4n) { clip-path: polygon(50% 0, 100% 40%, 50% 100%, 0 40%); }
 @property --pr-turn { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
-@media (prefers-reduced-motion: no-preference) {
+@media all {
   .pr-card.plus, .pr-card.premium { animation: pr-up 1s var(--wait) cubic-bezier(.16, 1.25, .3, 1) both; }
   /* a spotlight beam shoots up just before the card arrives */
   .pr-slot:not(.free)::before { content: ""; position: absolute; left: 8%; right: 8%; top: -140px; bottom: 0; background: linear-gradient(transparent, var(--glow), transparent); filter: blur(28px); opacity: 0; transform-origin: bottom; animation: pr-beam 1.6s var(--wait) ease-out; }
