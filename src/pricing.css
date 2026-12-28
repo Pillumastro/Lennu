@@ -1,28 +1,28 @@
-.pr { min-height: 100vh; box-sizing: border-box; background: #111315; color: #eee; font: 15px/1.5 Nunito, Arial, sans-serif; letter-spacing: 0; padding: 20px 14px 40px; text-align: left; }
-.pr-wrap { max-width: 940px; margin: 0 auto; }
-.pr header { display: flex; justify-content: space-between; align-items: center; }
-.pr h1 { color: #fff; font-size: 30px; margin: 22px 0 4px; text-align: center; letter-spacing: 0; }
-.pr h2 { color: #fff; font-size: 19px; margin: 0; }
-.pr-intro { color: #aaa; text-align: center; margin: 0 0 22px; }
-.pr button { border: 0; border-radius: 8px; padding: 11px 16px; font: inherit; font-weight: bold; background: #343a40; color: #fff; cursor: pointer; }
-.pr button:disabled { background: #2a3035; color: #9aa4ad; cursor: default; }
-.pr-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; margin-bottom: 22px; }
-.pr-card { background: #1c2023; border: 1px solid #2f3437; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; }
-.pr-card.featured { border: 2px solid #2f7bff; padding: 19px; }
-.pr-card p { color: #aaa; margin: 2px 0 12px; }
-.pr-price { font-size: 32px; font-weight: 800; margin-top: 6px; }
-.pr-price small { font-size: 14px; color: #aaa; font-weight: 400; }
-.pr ul { list-style: none; margin: 0 0 18px; padding: 0; }
-.pr li { padding: 7px 0; border-top: 1px solid #2a2f33; }
-.pr li.later { color: #aaa; }
-.pr-soon { color: #9aa4ad; font-size: 11px; border: 1px solid #3a4248; border-radius: 4px; padding: 0 5px; white-space: nowrap; }
-.pr-current { margin-top: auto; text-align: center; border: 1px solid #2f7bff; color: #8fb8ff; border-radius: 8px; padding: 10px; font-weight: bold; }
-.pr-card button { margin-top: auto; }
-.pr .pr-compare { margin: 28px 0 10px; }
-.pr table { width: 100%; border-collapse: collapse; background: #1c2023; border-radius: 12px; overflow: hidden; font-size: 14px; }
-.pr th, .pr td { padding: 9px 10px; border-top: 1px solid #2a2f33; text-align: center; font-weight: 400; }
-.pr thead th { border: 0; font-weight: bold; color: #fff; }
-.pr tr > th:first-child { text-align: left; }
-.pr-yes { color: #81b64c; font-weight: bold; }
-.pr-no { color: #5d666d; }
-@media (max-width: 460px) { .pr table { font-size: 12px; } .pr th, .pr td { padding: 8px 4px; } }
+.pr { min-height: 100vh; box-sizing: border-box; padding: 24px 16px 48px; background: #111315; color: #f2f0ea; font-family: system-ui, "Segoe UI", sans-serif; text-align: center; }
+.pr header { max-width: 1008px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; }
+.pr-back { background: #2a3035; color: #fff; border: 0; border-radius: 10px; min-height: 44px; padding: 0 18px; cursor: pointer; }
+.pr h1 { margin: 28px 0 40px; color: #fff; font-size: clamp(28px, 5vw, 42px); font-weight: 900; line-height: 1.15; }
+.pr-note { color: #b9c0c5; margin: 20px 0; }
+.pr-cards { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 24px; }
+.pr-card { --ink: #46515c; --bg: linear-gradient(160deg, #6b7785, #303840); width: 320px; max-width: 100%; border-radius: 28px; overflow: hidden; background: #fff; color: #15181a; box-shadow: 0 24px 60px #0008; }
+.pr-card.plus { --ink: #22762f; --bg: linear-gradient(160deg, #4cbf4a, #1d6b2c); box-shadow: 0 24px 60px #22762f66; }
+.pr-card.premium { --ink: #945600; --bg: linear-gradient(160deg, #e59a00, #8a4b00); box-shadow: 0 24px 60px #c9800066; }
+.pr-top { position: relative; isolation: isolate; overflow: hidden; height: 270px; background: var(--bg); color: #fff; }
+.pr-top::before { content: ""; position: absolute; z-index: -1; left: calc(50% - 250px); top: -170px; width: 500px; height: 500px; border-radius: 50%; background: repeating-conic-gradient(#ffffff26 0 9deg, transparent 9deg 22deg); }
+.pr-art { display: block; height: 124px; margin: 40px auto 0; font-size: 112px; line-height: 124px; transform: rotate(-8deg); }
+img.pr-art { width: 124px; filter: drop-shadow(0 16px 12px #0007); }
+div.pr-art { text-shadow: 0 12px 14px #0007; }
+.pr-top h2 { margin: 10px 0 0; color: #fff; font-size: 44px; font-weight: 900; line-height: 1.1; text-shadow: 0 4px 0 #0003; }
+.pr-top p { margin: 0; font-size: 18px; font-weight: 700; }
+.pr-ribbon { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); white-space: nowrap; padding: 3px 16px; border-radius: 20px; background: #fff; color: var(--ink); font-size: 14px; font-weight: 900; }
+.pr-spark { position: absolute; background: #fff; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); }
+.pr-body { padding: 20px 22px 30px; }
+.pr-price { color: var(--ink); font-size: 48px; font-weight: 900; line-height: 1.2; }
+.pr-price small { color: #5c666e; font-size: 16px; }
+.pr-card ul { list-style: none; margin: 12px 0 20px; padding: 0; text-align: left; font-size: 15px; font-weight: 600; line-height: 1.3; }
+.pr-card li { display: flex; align-items: center; gap: 10px; min-height: 34px; }
+.pr-card li::before { content: "✓"; flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--ink); color: #fff; font-size: 13px; }
+.pr-card em { color: #6a737b; font-size: 12px; font-style: normal; border: 1px solid #c3c9ce; border-radius: 4px; padding: 0 5px; }
+.pr-body button { width: 100%; min-height: 60px; border: 0; border-radius: 16px; background: var(--ink); color: #fff; font: 900 20px system-ui, sans-serif; box-shadow: 0 6px 0 #0004; cursor: pointer; }
+.pr-body button:disabled { opacity: 0.55; cursor: default; }
+.pr button:focus-visible { outline: 3px solid #a7d676; outline-offset: 3px; }
