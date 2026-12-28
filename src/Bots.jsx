@@ -15,9 +15,8 @@ import { supabase } from "./supabase";
 import { LEVELS, think, toMove } from "./engine";
 import { loadBot, saveBot, recordBotGame } from "./saves";
 import "./bots.css";
-import BotChip from "./BotChip";
 import { useBrowse, Captured } from "./browse";
-import EloSlider from "./EloSlider";
+import EnginePicker from "./EnginePicker";
 
 const page = { minHeight: "100vh", background: "#111315", color: "white", fontFamily: "Arial, sans-serif", padding: 25 };
 // Resign keeps its own component, so its look is passed in
@@ -91,7 +90,8 @@ const Icon = ({ d }) => <svg className="bp-icon" viewBox="0 0 24 24" aria-hidden
 export default function Bots({ onExit, profile, menu }) {
   const [saved] = useState(loadBot);
   const [elo, setElo] = useState(LEVELS.includes(saved?.elo) ? saved.elo : Math.round((saved?.elo ?? 700) / 100) * 100); // older saves may hold 2250
-  const [nextElo, setNextElo] = useState(elo); // used from the next game on
+  const [nextElo, setNextElo] = useState(elo); // chosen in the "New game" window
+  const [picking, setPicking] = useState(false);
   const [color, setColor] = useState(saved?.color ?? "w");
   const [pref, setPref] = useState(saved?.pref ?? saved?.color ?? "w"); // what was picked, may be "random"
   const rollColor = () => setColor(pref === "random" ? (Math.random() < 0.5 ? "w" : "b") : pref);
@@ -174,8 +174,7 @@ export default function Bots({ onExit, profile, menu }) {
       <div style={page}>
         <div style={{ ...panel, width: "100%", maxWidth: 380, boxSizing: "border-box", margin: "auto" }}>
           <h2>Play Stockfish</h2>
-          <div style={{ textAlign: "center" }}><BotChip elo={elo} size={96} /></div>
-          <EloSlider value={elo} onChange={v => { setElo(v); setNextElo(v); }} />
+          <EnginePicker elo={elo} onChange={v => { setElo(v); setNextElo(v); }} />
           <p style={{ marginBottom: 0 }}>Your colour</p>
           <ColourPicker value={pref} onChange={setPref} />
           <p style={{ color: "#aaa", fontSize: 14 }}>Levels are approximate. Bot games do not change your rating.</p>
@@ -298,18 +297,27 @@ export default function Bots({ onExit, profile, menu }) {
             </ResignButton>
           </div>
           {/* Only shown once the game has ended, so nothing distracts while playing */}
-          {over && <>
-            <button className="bp-button bp-primary" onClick={() => { reset(); setElo(nextElo); rollColor(); }}>
+          {over && (
+            <button className="bp-button bp-primary" onClick={() => { setNextElo(elo); setPicking(true); }}>
               <Icon d="M12 5v14M5 12h14" />New game
             </button>
-            <div className="bp-next">
-              <p>Next game</p>
-              <EloSlider value={nextElo} onChange={setNextElo} />
-              <ColourPicker value={pref} onChange={setPref} labelled />
-            </div>
-          </>}
+          )}
           <button className="bp-button bp-quiet" onClick={onExit}><Icon d="M15 6l-6 6 6 6" />Back to menu</button>
         </section>
+        {over && picking && (
+          <div className="ng-shade" onClick={e => e.target === e.currentTarget && setPicking(false)} onKeyDown={e => e.key === "Escape" && setPicking(false)}>
+            <div className="bp" role="dialog" aria-modal="true" aria-label="New game">
+              <div className="bp-title">
+                <h2>New game</h2>
+                <span className="bp-elo">{nextElo} ELO</span>
+              </div>
+              <EnginePicker elo={nextElo} onChange={setNextElo} />
+              <ColourPicker value={pref} onChange={setPref} labelled />
+              <button className="bp-button bp-primary" autoFocus onClick={() => { reset(); setElo(nextElo); rollColor(); setPicking(false); }}>Start game</button>
+              <button className="bp-button bp-quiet" onClick={() => setPicking(false)}>Cancel</button>
+            </div>
+          </div>
+        )}
       </main>
     </div>
     </GameShell>

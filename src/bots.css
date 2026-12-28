@@ -45,3 +45,17 @@
 .bp-colours button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; height: 62px; background: #121517; border: 2px solid #30383f; border-radius: 11px; color: #c3ccd2; font: bold 12px Arial, sans-serif; cursor: pointer; }
 .bp-colours button span { font-size: 24px; line-height: 28px; }
 .bp-colours button[aria-pressed="true"] { background: #233019; border-color: #81b64c; color: #d8f0c0; }
+
+/* Engine picker: big icon, slider, then every icon */
+.ep { display: flex; flex-direction: column; align-items: center; }
+.ep > div:not(.ep-big):not(.ep-row) { align-self: stretch; }
+.ep-big { animation: ep-pop .25s ease-out; }
+.ep-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; align-self: stretch; }
+.ep-row button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0; background: #121517; border: 2px solid #30383f; border-radius: 10px; color: #8c99a3; cursor: pointer; opacity: .55; transition: opacity .2s; }
+.ep-row button svg { max-width: 100%; }
+.ep-row button[aria-pressed="true"] { opacity: 1; background: #233019; border-color: #81b64c; color: #d8f0c0; }
+@keyframes ep-pop { from { transform: scale(.7); opacity: .3; } }
+.calm .ep-big { animation: none; }
+/* The "New game" window */
+.ng-shade { position: fixed; inset: 0; z-index: 60; display: flex; padding: 16px; overflow-y: auto; background: #000a; }
+.ng-shade .bp { width: 340px; margin: auto; flex: none; }

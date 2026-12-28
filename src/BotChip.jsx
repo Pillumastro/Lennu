@@ -12,7 +12,9 @@ const PIECES = {
     {[[850, 252], [918, 200], [1000, 178], [1082, 200], [1150, 252]].map(([x, y]) => <circle key={x} cx={x} cy={y} r="23" fill="#131416" strokeWidth="18" />)}
   </>
 };
-const pieceFor = elo => elo <= 400 ? "pawn" : elo <= 1000 ? "knight" : elo <= 1700 ? "bishop" : elo <= 2500 ? "rook" : "queen";
+// Each icon, the highest ELO that still uses it, and the level picked when you click it
+export const CHIPS = [["pawn", 400, 100], ["knight", 1000, 500], ["bishop", 1700, 1500], ["rook", 2500, 2000], ["queen", 3200, 3200]];
+export const pieceFor = elo => (CHIPS.find(([, max]) => elo <= max) ?? CHIPS.at(-1))[0];
 
 export default function BotChip({ elo, size = 52 }) {
   const piece = pieceFor(elo);
