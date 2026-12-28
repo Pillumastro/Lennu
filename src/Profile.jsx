@@ -200,7 +200,7 @@ export default function Profile({ profile, onSaved, onSelect, onLogout }) {
           <Banner path={perks?.banner_path} height={160} style={{ borderRadius: 8, flexBasis: "100%" }} />
           <Avatar profile={profile} size={104} />
           <div>
-            <h1>{profile.username} <PlayerTags id={id} size={28} /> <Flag code={profile.country} id={id} /></h1>
+            <h1>{profile.username} <PlayerTags id={id} size={22} /> <Flag code={profile.country} id={id} /></h1>
             <b style={{ color: "#81b64c", fontSize: 22 }}>{profile.elo} ELO</b>
             {profile.joined_at && <p>Joined {day(profile.joined_at)}</p>}
             {profile.bio && <p>{profile.bio}</p>}

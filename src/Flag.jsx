@@ -12,23 +12,23 @@ export default function Flag({ code, id, look }) {
   const perks = usePerks(look === undefined ? id : null);
   const style = look === undefined ? perks?.flag_style : look;
   if (!CODES.includes(code)) return null;
-  // Flag pictures, because Windows cannot draw flag emojis
-  const url = `/flags/${code.toLowerCase()}.png`;
+  // All flags are cut out of one picture, public/flags.png (14 flags per row)
+  const index = CODES.indexOf(code), col = index % 14, row = Math.floor(index / 14);
+  // Shows this flag at w x h pixels, shifted left by dx and up by dy inside the flag
+  const sprite = (w, h, dx = 0, dy = 0) => ({ backgroundImage: "url(/flags.png)", backgroundSize: `${w * 14}px ${h * 15}px`, backgroundPosition: `${-(col * w + dx)}px ${-(row * h + dy)}px` });
   const name = names.of(code);
 
   if (style === "wave") return (
     <span className="flag-wave" role="img" aria-label={name} title={name}>
-      {Array.from({ length: 8 }, (_, i) => (
-        <i key={i} style={{ backgroundImage: `url(${url})`, backgroundPosition: `${(i * 100) / 7}% 0`, animationDelay: `${i * -0.14}s` }} />
-      ))}
+      {Array.from({ length: 8 }, (_, i) => <i key={i} style={{ ...sprite(24, 18, i * 3), animationDelay: `${i * -0.14}s` }} />)}
     </span>
   );
   if (style === "ball") return (
-    <span className="flag-ball" role="img" aria-label={`${name} countryball`} title={name} style={{ backgroundImage: `url(${url})` }}>
+    <span className="flag-ball" role="img" aria-label={`${name} countryball`} title={name} style={sprite(32, 24, 6, 2)}>
       <i /><i />
     </span>
   );
-  return <img src={url} alt={name} title={name} className={style === "glow" ? "flag-plain flag-glow" : "flag-plain"} />;
+  return <span role="img" aria-label={name} title={name} className={style === "glow" ? "flag-plain flag-glow" : "flag-plain"} style={sprite(20, 15)} />;
 }
 
 export function CountrySelect({ value, onChange, style }) {

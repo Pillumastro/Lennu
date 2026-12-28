@@ -129,7 +129,7 @@ export default function Customize({ profile, onClose }) {
           </div>
           <div className="cz-who">
             <Avatar profile={profile} size={88} perks={preview} />
-            <div className="cz-name">{profile.username} {paid && <PlanBadge plan={plan} color={values.badge_color} size={22} />} {values.emoji} <Flag code={profile.country} look={paid ? values.flag_style ?? null : null} /></div>
+            <div className="cz-name">{profile.username} {paid && <PlanBadge plan={plan} color={values.badge_color} size={17} />} {values.emoji} <Flag code={profile.country} look={paid ? values.flag_style ?? null : null} /></div>
             <div className="cz-elo">{profile.elo} ELO</div>
             <div className="cz-plan">{PLAN_NAMES[plan] ?? ""}</div>
           </div>

@@ -35,7 +35,7 @@ export default function SideBar({ profile, loggedIn, active, onSelect }) {
           <button aria-label="Notifications" aria-expanded={open === "bell"} onClick={() => setOpen(open === "bell" ? "" : "bell")}><Icon d={BELL} /></button>
           <button aria-label="Settings" onClick={() => onSelect("settings")}><Gear /></button>
           {plan && plan !== "free"
-            ? <button className="member" aria-label={`Your plan: ${PLAN_NAMES[plan]}`} onClick={() => onSelect("pricing")}><PlanBadge plan={plan} color={perks?.badge_color} size={30} /></button>
+            ? <button className="member" aria-label={`Your plan: ${PLAN_NAMES[plan]}`} onClick={() => onSelect("pricing")}><PlanBadge plan={plan} color={perks?.badge_color} size={24} /></button>
             : <button className="upgrade" onClick={() => onSelect("pricing")}>Upgrade</button>}
         </div>
       </div>
