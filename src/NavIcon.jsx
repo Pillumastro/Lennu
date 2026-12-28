@@ -20,6 +20,11 @@ const ICONS = {
     <rect x="6" y="24" width="20" height="5" rx="2.500" fill="#c99a57" />
     <circle cx="14" cy="7" r="1.8" fill="#fff" fillOpacity=".8" />
   </>,
+  ranking: <>
+    <circle cx="16" cy="20" r="11" fill="#4aa8e8" />
+    <path d="M7 16c3-2 7-2 8 1s-2 3-3 5-1 4-3 2-3-5-2-8zM18 21c2-2 6-2 8-1-1 4-3 7-6 8 0-2 0-3-1-4s-2-2-1-3z" fill="#81b64c" />
+    <path d="M8 2l4 4 4-5 4 5 4-4-2 9H10z" fill="#ffc93c" stroke="#b9821c" strokeWidth="1.2" strokeLinejoin="round" />
+  </>,
   history: <>
     <circle cx="16" cy="16" r="13" fill="#e8893a" />
     <circle cx="16" cy="16" r="9.500" fill="#fff6e8" />
@@ -46,6 +51,6 @@ const ICONS = {
   </>
 };
 
-export default function NavIcon({ name }) {
-  return <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true" style={{ flexShrink: 0 }}>{ICONS[name]}</svg>;
+export default function NavIcon({ name, size = 28 }) {
+  return <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true" style={{ flexShrink: 0 }}>{ICONS[name]}</svg>;
 }

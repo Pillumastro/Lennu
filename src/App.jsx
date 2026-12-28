@@ -17,6 +17,7 @@ import Puzzles from "./Puzzles";
 import Settings from "./Settings";
 import Pricing from "./Pricing";
 import Profile from "./Profile";
+import GlobalRating from "./GlobalRating";
 import { Menu, Records } from "./Home";
 
 const pieces = {
@@ -415,6 +416,10 @@ function App() {
 
   if (session && profile && view === "profile") {
     return <Profile profile={profile} onSaved={setProfile} onSelect={setView} onLogout={logout} />;
+  }
+
+  if (session && view === "ranking") {
+    return <GlobalRating userId={userId} profile={profile} onSelect={setView} onLogout={logout} />;
   }
 
   if (view === "settings") {

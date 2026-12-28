@@ -13,7 +13,7 @@ export default function Flag({ code, id, look }) {
   const style = look === undefined ? perks?.flag_style : look;
   if (!CODES.includes(code)) return null;
   // Flag pictures, because Windows cannot draw flag emojis
-  const url = `https://flagcdn.com/${code.toLowerCase()}.svg`;
+  const url = `/flags/${code.toLowerCase()}.png`;
   const name = names.of(code);
 
   if (style === "wave") return (

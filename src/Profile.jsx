@@ -103,7 +103,7 @@ function ProfileForm({ profile, onSaved, onBack }) {
   );
 }
 
-const tabCss = `
+export const tabCss = `
 .pbox { background: #22272b; border-radius: 10px; padding: 16px; margin-bottom: 12px; }
 .phead { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
 .phead h1 { margin: 0; font-size: 28px; color: #eee; overflow-wrap: anywhere; }
