@@ -1,0 +1,18 @@
+/* Profile header */
+.pcard { border: 2px solid #5b6770; border-radius: 14px; padding: 22px; }
+.ptop { display: flex; flex-wrap: wrap; align-items: center; gap: 20px; }
+.ppic { position: relative; }
+.pplan { position: absolute; top: -4px; right: -4px; display: flex; filter: drop-shadow(0 3px 5px #0009); }
+.pwho { flex: 1; min-width: 200px; }
+.pwho h1 { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 28px; color: #eee; overflow-wrap: anywhere; }
+.pwho p { margin: 6px 0 0; color: #a9b0b6; }
+.pbtns { display: flex; flex-wrap: wrap; gap: 8px; }
+.pbtns button { min-height: 44px; padding: 0 18px; border-radius: 10px; border: 1px solid #59636b; background: linear-gradient(#3d454c, #2b3136); color: #fff; font: inherit; font-weight: 700; cursor: pointer; box-shadow: inset 0 1px 0 #ffffff24, 0 3px 0 #101214; transition: border-color .2s, translate .1s; }
+.pbtns button:hover { border-color: #d9b46a; color: #ffe3a6; }
+.pbtns button:active { translate: 0 2px; box-shadow: 0 1px 0 #101214; }
+.pbtns button.gold { border-color: #f3d48c; background: linear-gradient(#f0ce7f, #c29543); color: #2a1c00; box-shadow: inset 0 1px 0 #fff8, 0 3px 0 #6e521c; }
+.pbtns button.gold:hover { filter: brightness(1.08); }
+.pratings { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-top: 18px; }
+.pratings > div { background: #1a1e21; border-radius: 8px; padding: 12px 14px; color: #a9b0b6; font-weight: 600; }
+.pratings b { display: block; margin: 4px 0 0; font-size: 28px; color: #fff; }
+.pratings small { font-weight: 400; }

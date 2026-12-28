@@ -1,4 +1,5 @@
-import PlayerTags from "./PlayerTags";
+import PlanBadge from "./PlanBadge";
+import { getPref } from "./prefs";
 import Customize from "./Customize";
 import Banner from "./Banner";
 import { usePerks } from "./perks";
@@ -13,8 +14,9 @@ import Ratings from "./Ratings";
 import { css } from "./Home";
 import { loadBotGames } from "./saves";
 import ProfileEditor from "./ProfileEditor";
-import { PLAN_NAMES, usePlan } from "./plan";
+import { usePlan } from "./plan";
 import { useState, useEffect } from "react";
+import "./profile.css";
 import { supabase } from "./supabase";
 
 const field = { display: "block", width: "100%", boxSizing: "border-box", padding: 13, margin: "8px 0 6px", borderRadius: 7, border: "1px solid #444", background: "#111315", color: "white", fontSize: 16, fontFamily: "inherit" };
@@ -117,6 +119,7 @@ export const tabCss = `
 .stats b { display: block; font-size: 26px; }
 .game { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; min-height: 48px; border-top: 1px solid #333a3f; }
 `;
+const MODES = [["bullet", "Bullet"], ["blitz", "Blitz"], ["rapid", "Rapid"], ["classical", "Classical"]];
 const TABS = ["Overview", "Ratings", "Games", "Achievements", "Clubs"];
 const PAGE = 1000; // Supabase returns at most this many rows per request
 
@@ -131,6 +134,14 @@ export default function Profile({ profile, onSaved, onSelect, onLogout }) {
   const id = profile.id;
   const plan = usePlan();
   const perks = usePerks(id);
+  const [ratings, setRatings] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    supabase.from("ratings").select("mode, rating, games").eq("user_id", id)
+      .then(({ data }) => active && data && setRatings(data));
+    return () => { active = false; };
+  }, [id]);
 
   useEffect(() => {
     let active = true;
@@ -196,28 +207,39 @@ export default function Profile({ profile, onSaved, onSelect, onLogout }) {
       <style>{css + tabCss}</style>
       <SideBar profile={profile} loggedIn active="profile" onSelect={onSelect} onLogout={onLogout} />
       <main>
-        <header className="pbox phead">
-          <Banner path={perks?.banner_path} height={160} style={{ borderRadius: 8, flexBasis: "100%" }} />
-          <Avatar profile={profile} size={104} />
-          <div>
-            <h1>{profile.username} <PlayerTags id={id} size={22} /> <Flag code={profile.country} id={id} /></h1>
-            <b style={{ color: "#81b64c", fontSize: 22 }}>{profile.elo} ELO</b>
-            {profile.joined_at && <p>Joined {day(profile.joined_at)}</p>}
-            {profile.bio && <p>{profile.bio}</p>}
-            <p>Plan: <b>{plan ? PLAN_NAMES[plan] : "…"}</b></p>
+        <header className="pbox pcard">
+          <Banner path={perks?.banner_path} height={160} style={{ borderRadius: 8, marginBottom: 16 }} />
+          <div className="ptop">
+            <div className="ppic">
+              <Avatar profile={profile} size={104} />
+              {perks && getPref("badges") && <span className="pplan"><PlanBadge plan={perks.plan} color={perks.badge_color} size={34} /></span>}
+            </div>
+            <div className="pwho">
+              <h1>{profile.username}{perks?.emoji && <span>{perks.emoji}</span>} <Flag code={profile.country} id={id} /></h1>
+              {profile.joined_at && <p>Joined {day(profile.joined_at)}</p>}
+              {profile.bio && <p>{profile.bio}</p>}
+            </div>
+            <div className="pbtns">
+              {plan && <button className="gold" onClick={() => onSelect("pricing")}>{plan === "free" ? "Upgrade" : "See plans"}</button>}
+              <button onClick={() => setMode("customize")}>Customize</button>
+              <button onClick={() => setMode("picture")}>Edit picture</button>
+              <button onClick={() => setMode("form")}>Edit profile</button>
+            </div>
           </div>
-          {plan && <button className="pbtn" style={plan === "free" ? { background: "#2f7bff" } : undefined} onClick={() => onSelect("pricing")}>{plan === "free" ? "Upgrade" : "See plans"}</button>}
-          <button className="pbtn" onClick={() => setMode("customize")}>Customize</button>
-          <button className="pbtn" onClick={() => setMode("picture")}>Edit picture</button>
-          <button className="pbtn" onClick={() => setMode("form")}>Edit profile</button>
+          <div className="pratings">
+            {MODES.map(([key, label]) => {
+              const r = ratings?.find(x => x.mode === key);
+              return <div key={key}>{label}<b>{r ? r.rating : "–"}</b><small>{!ratings ? "" : r ? `${r.games} ${r.games === 1 ? "game" : "games"}` : "No games yet"}</small></div>;
+            })}
+          </div>
         </header>
         <div className="ptabs">{TABS.map(t => <button key={t} aria-pressed={tab === t} onClick={() => setTab(t)}>{t}</button>)}</div>
 
         {tab === "Overview" && <>
           <div className="stats">
-            {[["Current ELO", profile.elo], ["Online games", done.length], ["Wins", count("Win")], ["Losses", count("Loss")], ["Draws", count("Draw")],
-              ["Win rate", done.length ? Math.round(100 * count("Win") / done.length) + "%" : "—"]].map(([label, value], i) =>
-              <div key={label} className="pbox">{label}<b>{i && !games ? "—" : value}</b></div>)}
+            {[["Online games", done.length], ["Wins", count("Win")], ["Losses", count("Loss")], ["Draws", count("Draw")],
+              ["Win rate", done.length ? Math.round(100 * count("Win") / done.length) + "%" : "—"]].map(([label, value]) =>
+              <div key={label} className="pbox">{label}<b>{games ? value : "—"}</b></div>)}
           </div>
           <div className="pbox"><h3>Latest 10 games</h3>{list(all.slice(0, 10), "No games yet.")}</div>
         </>}
