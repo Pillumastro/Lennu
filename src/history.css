@@ -1,0 +1,27 @@
+.gh { max-width: 860px; margin: 0 auto; padding: 32px 16px 100px; color: #eee; }
+.dash .gh h1 { margin: 0 0 20px; color: #fff; font-size: 34px; }
+.gh button { font-family: inherit; cursor: pointer; color: #eee; }
+.gh button:focus-visible { outline: 2px solid #8fb8ff; outline-offset: 2px; }
+.gh-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+.gh-tabs button { background: none; border: 1px solid #333b46; border-radius: 8px; padding: 8px 14px; font-weight: 700; }
+.gh-tabs button[aria-pressed=true] { background: #1463e6; border-color: #1463e6; }
+.gh-tabs span { opacity: .65; margin-left: 4px; }
+.gh-game { display: flex; align-items: center; gap: 18px; padding: 14px; margin-bottom: 12px; border-radius: 14px; border: 1px solid #ffffff17; border-top-color: #8fb8ff66; background: linear-gradient(160deg, #273142, #1c222c 45%, #191d24); }
+.gh-board { width: 128px; flex: none; }
+.gh-board > div { margin: 0 !important; border-radius: 6px; overflow: hidden; }
+.gh-info { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.gh-result { font-size: 13px; padding: 2px 10px; border-radius: 6px; background: #3a424d; }
+.win .gh-result { background: #2f6b2c; }
+.loss .gh-result { background: #8a3033; }
+.gh-opponent { display: inline-flex; align-items: center; gap: 8px; background: none; border: 0; padding: 0; font-size: 18px; font-weight: 700; }
+.gh-info small { color: #9aa4b2; font-size: 14px; }
+.gh-actions { display: flex; flex-direction: column; gap: 8px; width: 110px; flex: none; }
+.gh-actions button, .gh-more { background: none; border: 1px solid #3a4350; border-radius: 8px; padding: 9px; font-weight: 700; }
+.gh .gh-actions .gh-main { background: linear-gradient(#3c86ff, #1463e6); border-color: #1463e6; }
+.gh-more { display: block; margin: 8px auto; padding: 10px 28px; }
+@media (max-width: 560px) {
+  .gh-game { flex-wrap: wrap; gap: 12px; }
+  .gh-board { width: 96px; }
+  .gh-actions { width: 100%; flex-direction: row; }
+  .gh-actions button { flex: 1; }
+}

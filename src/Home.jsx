@@ -14,13 +14,13 @@ import { Chess } from "chess.js";
 import Square, { wood } from "./Square";
 import { loadBot } from "./saves";
 import PUZZLES from "./puzzles.json";
+import History from "./History";
 import PlatformStats from "./PlatformStats";
 import { PUZZLE_COUNT } from "./puzzleCount";
 import "./home.css";
 
 const page = { minHeight: "100vh", background: "#111315", color: "white", fontFamily: "Arial, sans-serif", padding: 25 };
 const box = { maxWidth: 520, margin: "auto" };
-const item = { display: "block", width: "100%", textAlign: "left", background: "#1c2023", color: "white", border: "1px solid #2f3437", borderRadius: 8, padding: 18, marginBottom: 10, fontSize: 18, cursor: "pointer" };
 const link = { background: "none", border: "none", color: "#81b64c", cursor: "pointer", fontSize: 16, padding: 0 };
 
 export const css = `
@@ -250,11 +250,12 @@ export function Menu({ profile, loggedIn, onSelect, onLogout }) {
   );
 }
 
-export function Records({ userId, view, onBack }) {
+export function Records({ userId, view, onBack, profile, onSelect }) {
   const [games, setGames] = useState(null);
   const [error, setError] = useState("");
   const [player, setPlayer] = useState(null);
   const [review, setReview] = useState(null);
+  const [analyse, setAnalyse] = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -290,6 +291,16 @@ export function Records({ userId, view, onBack }) {
   const all = [...rows.map(r => ({ ...r, time: times.get(r.id) })), ...bots].sort((a, b) => b.time - a.time);
 
   if (review) return <Review pgn={review.pgn} color={review.mine === "White" ? "w" : "b"} onClose={() => setReview(null)} />;
+  if (analyse) return <Analysis pgn={analyse.pgn} color={analyse.mine === "White" ? "w" : "b"} onClose={() => setAnalyse(null)} />;
+
+  if (view === "history") return (
+    <>
+      <style>{css}</style>
+      <History games={all} loading={!games && !error} error={error} profile={profile} onSelect={onSelect}
+        onPlayer={setPlayer} onReview={setReview} onAnalyse={setAnalyse} />
+      {player && <PlayerProfile player={player} onClose={() => setPlayer(null)} />}
+    </>
+  );
 
   return (
     <div style={page}>
@@ -301,22 +312,6 @@ export function Records({ userId, view, onBack }) {
         {!games && !error && <p>Loading...</p>}
         {games && !(view === "history" ? all : finished).length && <p>No finished games yet. Play a game to get started.</p>}
         {view === "stats" && finished.length > 0 && <Stats games={finished} />}
-        {view === "history" && all.map(r => (
-          <div key={r.id} style={{ ...item, cursor: "default" }}>
-            {r.outcome} vs{" "}
-            {r.opponent ? (
-              <button onClick={() => setPlayer(r.opponent)}
-                style={{ ...link, color: "white", fontSize: 18, display: "inline-flex", alignItems: "center", gap: 8 }}>
-                <Avatar profile={r.opponent} size={32} />
-                {r.opponent.username}
-                <Flag code={r.opponent.country} id={r.opponent.id} />
-              </button>
-            ) : r.bot ? `Stockfish, ${r.bot} ELO` : "Unknown"}
-            <div style={{ color: "#aaa", fontSize: 14, marginTop: 4 }}>You played {r.mine}, started {r.date}</div>
-            <HistoryBoard pgn={r.pgn} flip={r.mine === "Black"} />
-            {r.pgn && r.outcome !== "Unfinished" && <button style={{ ...link, marginTop: 8 }} onClick={() => setReview(r)}>Review game</button>}
-          </div>
-        ))}
         {player && <PlayerProfile player={player} onClose={() => setPlayer(null)} />}
       </div>
     </div>

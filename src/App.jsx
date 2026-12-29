@@ -410,7 +410,7 @@ function App() {
   }
 
   if (session && (view === "history" || view === "stats")) {
-    return <Records userId={userId} view={view} onBack={() => setView("menu")} />;
+    return <Records userId={userId} profile={profile} onSelect={setView} view={view} onBack={() => setView("menu")} />;
   }
 
   if (session && profile && (view === "profile" || view === "leaderboard")) {
