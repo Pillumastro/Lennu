@@ -2,8 +2,7 @@
 .dash main.hp { max-width: 1120px; padding: 32px clamp(16px, 4vw, 48px) 100px; box-sizing: border-box; font-family: "Schibsted Grotesk", system-ui, sans-serif; }
 .hp button { font-family: inherit; cursor: pointer; }
 .hp button:focus-visible { outline: 2px solid #8fb8ff; outline-offset: 3px; }
-.hp-hero { display: grid; grid-template-columns: 1.15fr .85fr; gap: 48px; align-items: center; min-height: 62vh;
-  background: repeating-conic-gradient(#ffffff07 0 25%, transparent 0 50%) 0 0 / 144px 144px; }
+.hp-hero { display: grid; grid-template-columns: 1.15fr .85fr; gap: 48px; align-items: center; min-height: 62vh; }
 .dash .hp h1 { margin: 0 0 20px; color: #fff; font: 800 clamp(40px, 5.5vw, 68px)/1.05 "Schibsted Grotesk", system-ui, sans-serif; letter-spacing: -.02em; }
 .hp-hero p { max-width: 42ch; margin: 0 0 28px; color: #aeb6c2; font-size: 18px; line-height: 1.55; }
 .hp-cta { display: flex; flex-wrap: wrap; gap: 12px; }
@@ -45,3 +44,10 @@
 .hp-tile span { color: #aeb6c2; line-height: 1.5; }
 .hp-tile b { margin-top: auto; color: #8fb8ff; font-weight: 600; }
 @media (max-width: 960px) { .hp-first { min-height: 0; } .hp-tiles { grid-template-columns: 1fr; } }
+/* Full-page chessboard with a diagonal sheen */
+.dash:has(> main.hp) { background:
+  linear-gradient(115deg, transparent 18%, #9dc0ff12 30%, transparent 42%, transparent 58%, #ffffff0d 68%, transparent 80%),
+  repeating-conic-gradient(#ffffff09 0 25%, transparent 0 50%) 184px 0 / 144px 144px,
+  #161a1d; }
+@media (min-width: 701px) and (max-width: 960px) { .dash:has(> main.hp) { background-position: 0 0, 88px 0, 0 0; } }
+@media (max-width: 700px) { .dash:has(> main.hp) { background-position: 0 0; background-size: auto, 96px 96px, auto; } }
