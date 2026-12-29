@@ -105,11 +105,14 @@ function explain(tab, report, color) {
   return [lines, focus];
 }
 
-export default function Coach({ moves, evals, color, ready }) {
+// note is what the coach says about the selected move; without one he sums up the game
+export default function Coach({ moves, evals, color, ready, note }) {
   const plan = usePlan();
   const premium = plan === "premium";
   const [tab, setTab] = useState(null);
   const report = useMemo(() => premium && ready && moves.length ? analyse(moves, evals, color) : null, [premium, ready, moves, evals, color]);
+  useEffect(() => setTab(null), [note?.text]); // moving on returns to the move
+  const talking = note && !tab;
   const game = moves.map(m => m.san).join(" ");
   const past = useHistory(report?.accuracy != null ? report : null, game);
 
@@ -132,7 +135,7 @@ export default function Coach({ moves, evals, color, ready }) {
   }
 
   const n = useTyped([...lines, focus ?? ""].join("\n"));
-  if (!plan || !moves.length || (report && report.accuracy == null)) return null;
+  if (!note && (!plan || !moves.length || (report && report.accuracy == null))) return null;
   // Where each sentence begins in the typed text
   const from = i => lines.slice(0, i).join("\n").length + (i ? 1 : 0);
 
@@ -142,11 +145,16 @@ export default function Coach({ moves, evals, color, ready }) {
       <div style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
         <img src="/favicon.svg" alt="1Chess rook" style={{ width: 48, height: 48, flexShrink: 0 }} />
         <div aria-live="polite" style={{ flex: 1, background: "#f2f0ea", color: "#1c1f22", borderRadius: "4px 14px 14px 14px", padding: "4px 14px" }}>
+          {talking ? <>
+            <p style={{ margin: "8px 0", display: "flex", justifyContent: "space-between", gap: 8 }}><b>{note.title}</b>{note.score && <b>{note.score}</b>}</p>
+            <p style={{ margin: "8px 0" }}>{note.text}</p>
+          </> : <>
           {lines.map((line, i) => <p key={line} style={{ margin: "8px 0" }}><Part text={line} n={n - from(i)} /></p>)}
           {focus && <p style={{ margin: "8px 0" }}><b style={{ visibility: n > from(lines.length) ? "visible" : "hidden" }}>Focus next:</b> <Part text={focus} n={n - from(lines.length)} /></p>}
+          </>}
         </div>
       </div>
-      {!premium && <button onClick={openPricing} style={{ ...button, width: "100%", marginTop: 8 }}>See Premium</button>}
+      {!premium && !talking && <button onClick={openPricing} style={{ ...button, width: "100%", marginTop: 8 }}>See Premium</button>}
       {report && <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
         {TABS.map(name => <button key={name} aria-pressed={tab === name} onClick={() => setTab(tab === name ? null : name)}
           style={{ ...button, background: tab === name ? "#81b64c" : "#2b3035", color: tab === name ? "#111" : "#fff" }}>{name}</button>)}

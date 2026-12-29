@@ -242,7 +242,7 @@ function ReviewScreen({ pgn, color = "w", onClose, left, coach = true }) {
   const white = current ? chance(current) : 0.5;
   const explanation = listed && !picked && options.length > 0 && evals[ply] ? why(played, evals[ply - 1], evals[ply]) : "";
   const typed = useTyped(explanation);
-  const said = !played ? "Let’s go through this game together. Press the next arrow and I’ll talk you through every move."
+  const said = !played ? ""
     : comment(played, ply, kind, color, bad && evals[ply - 1] && evals[ply] ? why(played, evals[ply - 1], evals[ply]) : "");
   const flip = color === "b";
   const cells = new Chess(fens[shown]).board().flatMap((row, r) =>
@@ -289,18 +289,9 @@ function ReviewScreen({ pgn, color = "w", onClose, left, coach = true }) {
           <div className="rv-status" aria-live="polite">
             {failed ? "Stockfish could not load. Reload the page to try again." : analysed < fens.length ? <>Analysing position {analysed + 1} of {fens.length}<progress value={analysed} max={fens.length} /></> : "Analysis complete"}
           </div>
-          {coach && <Coach moves={moves} evals={evals} color={color} ready={analysed === fens.length} />}
+          {coach && <Coach moves={moves} evals={evals} color={color} ready={analysed === fens.length}
+            note={played ? { title: <>{kind && <Badge kind={kind} />} {played.san}{kind ? ` · ${kind}` : ""}</>, score: evals[ply] && text(evals[ply]), text: said } : null} />}
           <OpeningName moves={moves.slice(0, ply).map(m => m.san)} />
-          <div className="rv-coach" aria-live="polite">
-            <span className="rv-coach-face" aria-hidden="true">♜</span>
-            <div className="rv-bubble">
-              <div className="rv-bubble-top">
-                <strong>{kind && <Badge kind={kind} />}{played ? `${played.san}${kind ? ` · ${kind}` : ""}` : "Coach Rook"}</strong>
-                {evals[ply] && <span>{text(evals[ply])}</span>}
-              </div>
-              <p>{said}</p>
-            </div>
-          </div>
           <div className="rv-card">
             {explanation ? <p><Part text={explanation} n={typed} /></p>
               : (picked || !options.length) && <p>{picked ? `${toSan(shown, picked.move)} instead of ${played.san}.` : comparing ? `Better was ${san(shown)}.` : san(ply) ? `Arrow: ${new Chess(fens[ply]).turn() === "w" ? "White" : "Black"}’s best ${played ? "reply" : "move"}, ${san(ply)}.` : current ? "The game is over." : "Waiting for Stockfish."}</p>}
