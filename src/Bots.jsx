@@ -1,7 +1,7 @@
 import { OpeningName } from "./Openings";
 import GameShell from "./GameShell";
 import BotPlayer from "./BotPlayer";
-import Review from "./Review";
+import Review, { Arrow } from "./Review";
 import ResignButton from "./ResignButton";
 import { useState, useEffect, useMemo, useRef } from "react";
 import { Chess } from "chess.js";
@@ -146,6 +146,19 @@ export default function Bots({ onExit, profile, menu }) {
   }, [premove, myTurn, over, game, history]);
 
 
+  // Hint: first click marks the piece to move, second draws an arrow to its square
+  const fen = game.fen();
+  const [hint, setHint] = useState({ fen: "", level: 0 });
+  const [best, setBest] = useState({ fen: "", move: "" });
+  const hintLevel = hint.fen === fen && started && !over && myTurn && !past ? hint.level : 0;
+  const hintMove = hintLevel && best.fen === fen ? best.move : "";
+  const searching = hintLevel > 0 && !hintMove;
+  // Always asks at full strength, whatever level the bot plays at
+  useEffect(() => {
+    if (!searching) return;
+    return think(history, 3200, move => setBest({ fen, move }), () => setHint({ fen: "", level: 0 }));
+  }, [searching, fen]);
+
   // Asks Stockfish for a move; cleanup cancels it after undo, resign or leaving
   useEffect(() => {
     if (!started || over || myTurn || failed) return;
@@ -264,9 +277,11 @@ export default function Bots({ onExit, profile, menu }) {
                   textShadow: piece?.color === "w" ? "1px 2px 3px #333" : "none"
                 }}>
                   <Square gray={ghost} piece={shown} square={square} index={index} light={light} dot={target} />
+                  {hintMove.slice(0, 2) === square && <span style={{ position: "absolute", inset: 0, boxShadow: "inset 0 0 0 5px #ffd23f, inset 0 0 18px 6px #ffd23f99", pointerEvents: "none" }} />}
                 </div>
               );
             })}
+            {hintLevel === 2 && hintMove && <Arrow move={hintMove} flip={color === "b"} />}
             {promotion && <PromotionPicker chess={game} move={promotion} flipped={color === "b"} onCancel={cancelPromotion}
               onPick={p => play(promotion.from + promotion.to + p)} />}
           </div>
@@ -288,6 +303,12 @@ export default function Bots({ onExit, profile, menu }) {
           </div>
           {over && history.length > 0 && <button className="bp-button bp-primary" onClick={() => setReviewing(true)}>Review game</button>}
           {failed && <button className="bp-button" onClick={() => setFailed(false)}>Try again</button>}
+          {!over && (
+            <button className="bp-button" disabled={!myTurn || past || hintLevel === 2} onClick={() => setHint({ fen, level: hintLevel + 1 })}>
+              <Icon d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.3h6c0-1 .4-1.8 1-2.3A7 7 0 0 0 12 2z" />
+              {searching ? "Finding a hint..." : hintLevel ? "Show the square" : "Hint"}
+            </button>
+          )}
           <div className="bp-actions">
             <button className="bp-button bp-undo" disabled={keep < 0 || resigned} onClick={undo}>
               <Icon d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3" />Undo

@@ -108,7 +108,7 @@ const centre = (sq, flip) => {
   return flip ? [7.5 - x, 7.5 - y] : [x + 0.5, y + 0.5];
 };
 
-function Arrow({ move, flip }) {
+export function Arrow({ move, flip }) {
   const [x1, y1] = centre(move.slice(0, 2), flip), [x2, y2] = centre(move.slice(2, 4), flip);
   const dx = Math.abs(x2 - x1), dy = Math.abs(y2 - y1);
   // Knight moves bend, long leg first
