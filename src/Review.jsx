@@ -260,7 +260,7 @@ function ReviewScreen({ pgn, color = "w", onClose, left, coach = true }) {
           <div className="rv-status" aria-live="polite">
             {failed ? "Stockfish could not load. Reload the page to try again." : analysed < fens.length ? <>Analysing position {analysed + 1} of {fens.length}<progress value={analysed} max={fens.length} /></> : "Analysis complete"}
           </div>
-          {coach && <Coach moves={moves} evals={evals} color={color} ready={analysed === fens.length} onPick={go} />}
+          {coach && <Coach moves={moves} evals={evals} color={color} ready={analysed === fens.length} />}
           <OpeningName moves={moves.slice(0, ply).map(m => m.san)} />
           <div className="rv-card">
             <strong>{played ? `${played.san}${kind ? ` is ${kind === "Book" ? "a book move" : kind === "Best" ? "the best move" : kind === "Inaccuracy" ? "an inaccuracy" : kind === "Excellent" ? "excellent" : kind === "Good" || kind === "Great" ? `a ${kind.toLowerCase()} move` : `a ${kind.toLowerCase()}`}` : ""}` : "Starting position"}</strong>

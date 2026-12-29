@@ -4,23 +4,23 @@ import { chance } from "./classify";
 import { usePlan, openPricing } from "./plan";
 import { supabase } from "./supabase";
 
-const PHASES = ["Opening", "Middlegame", "Endgame"];
+const TABS = ["Opening", "Strategy", "Endgame"];
 const average = list => Math.round(list.reduce((a, b) => a + b, 0) / list.length);
-const grade = n => n >= 85 ? "very good" : n >= 72 ? "good" : n >= 58 ? "shaky" : "poor";
 
+// [what went wrong, what to focus on next]
 const ADVICE = {
-  mate: ["You allowed a forced mate", "Before every move, check which checks your opponent will have."],
-  missedMate: ["You missed a forced mate", "Look at every check first, even ones that give up a piece."],
-  hung: ["You left pieces or pawns to be taken", "Before letting go, ask: what can my opponent capture now?"],
-  missed: ["You missed good captures", "Each turn, look through all your captures before choosing."],
-  threw: ["You let a winning position slip", "When ahead, trade pieces and stop your opponent's threats first."],
-  positional: ["Some moves slowly weakened your position", "Improve your worst piece and avoid pawn moves without a reason."]
+  mate: ["I saw you let your opponent get a forced checkmate.", "Before you move, check every check your opponent can give."],
+  missedMate: ["You had a checkmate and did not see it.", "Look at all your checks first."],
+  hung: ["You left pieces or pawns where they could be taken.", "Before you move, ask: what can my opponent take now?"],
+  missed: ["You missed chances to take your opponent's pieces.", "Look at all your captures before you choose."],
+  threw: ["You were winning but let the advantage slip.", "When you are ahead, trade pieces and stay safe."],
+  positional: ["Some of your moves made your position a bit weaker.", "Before you move, find your worst piece and give it a better square."]
 };
 
 function analyse(moves, evals, color) {
   const mine = c => color === "w" ? c : 1 - c;
   const sign = color === "w" ? 1 : -1;
-  const scores = [[], [], []], counts = {}, key = [];
+  const scores = [[], [], []], counts = [{}, {}, {}];
   let queenEarly = false, castled = false;
   const developed = new Set();
   moves.forEach((m, i) => {
@@ -42,15 +42,15 @@ function analyse(moves, evals, color) {
       : captures(m.after, reply) ? "hung"
       : best !== m.lan && captures(m.before, best) ? "missed"
       : before >= 0.75 && after <= 0.55 ? "threw" : "positional";
-    counts[kind] = (counts[kind] || 0) + 1;
-    key.push({ ply: i + 1, number, san: m.san, loss });
+    counts[phase][kind] = (counts[phase][kind] || 0) + 1;
   });
   const all = scores.flat();
+  const sorted = list => Object.keys(list).sort((a, b) => list[b] - list[a]);
   return {
+    weakBy: counts.map(sorted),
     accuracy: all.length ? average(all) : null,
     phases: scores.map(s => s.length ? average(s) : null),
-    weak: Object.entries(counts).sort((a, b) => b[1] - a[1]),
-    key: key.sort((a, b) => b.loss - a.loss).slice(0, 3),
+    weak: sorted(counts.reduce((all, c) => { for (const k in c) all[k] = (all[k] || 0) + c[k]; return all; }, {})),
     opening: evals[Math.min(20, moves.length)],
     queenEarly, castled, developed: developed.size, length: Math.ceil(moves.length / 2)
   };
@@ -68,7 +68,7 @@ function useHistory(report, game) {
       try { saved = JSON.parse(localStorage.getItem(KEY)) || []; } catch { /* storage blocked */ }
       const others = saved.filter(g => g.game !== game);
       try {
-        localStorage.setItem(KEY, JSON.stringify([...others, { game, accuracy: report.accuracy, weak: report.weak.map(w => w[0]) }].slice(-30)));
+        localStorage.setItem(KEY, JSON.stringify([...others, { game, accuracy: report.accuracy, weak: report.weak }].slice(-30)));
       } catch { /* storage blocked */ }
       if (active) setPast(others.slice(-10));
     });
@@ -77,51 +77,75 @@ function useHistory(report, game) {
   return past;
 }
 
-export default function Coach({ moves, evals, color, ready, onPick }) {
+const say = n => n >= 85 ? "You played this part really well." : n >= 72 ? "You played this part well." : n >= 58 ? "This part was a bit shaky." : "This part was hard for you.";
+
+// What the rook says for one button: [sentences, what to focus on]
+function explain(tab, report, color) {
+  const { phases, weakBy, opening, queenEarly, castled, developed, length } = report;
+  const phase = TABS.indexOf(tab), score = phases[phase];
+  if (score == null) return [[phase === 2 ? "This game did not reach an endgame, so I can't judge it yet." : "This game was too short for me to judge this part."],
+    phase === 2 ? "Learn the basics: bring your king to the middle and push your passed pawns." : "Play a longer game and ask me again."];
+  const lines = [say(score)];
+  const problem = weakBy[phase][0];
+  if (phase === 0) {
+    const edge = (color === "w" ? 1 : -1) * (opening.mate != null ? (chance(opening) > 0.5 ? 1000 : -1000) : opening.cp);
+    lines.push(edge > 60 ? "After the opening you were ahead." : edge < -60 ? "After the opening you were behind." : "After the opening the game was even.");
+    if (queenEarly) lines.push("Your queen came out early, where it can be chased around.");
+    if (length >= 10 && developed < 3) lines.push("Your knights and bishops were slow to join the game.");
+    if (length >= 12 && !castled) lines.push("You did not castle, so your king was less safe.");
+  }
+  if (problem) lines.push(ADVICE[problem][0]);
+  else lines.push("I found no big mistakes here.");
+  const focus = problem ? ADVICE[problem][1]
+    : phase === 0 && queenEarly ? "Bring out knights and bishops before your queen."
+    : phase === 0 && length >= 10 && developed < 3 ? "Bring out your knights and bishops early."
+    : phase === 0 && length >= 12 && !castled ? "Castle early to keep your king safe."
+    : ["Keep doing this: control the middle, develop, castle.", "Keep making a plan before each move.", "Keep your king active and push passed pawns."][phase];
+  return [lines, focus];
+}
+
+export default function Coach({ moves, evals, color, ready }) {
   const plan = usePlan();
   const premium = plan === "premium";
+  const [tab, setTab] = useState(null);
   const report = useMemo(() => premium && ready && moves.length ? analyse(moves, evals, color) : null, [premium, ready, moves, evals, color]);
   const game = moves.map(m => m.san).join(" ");
   const past = useHistory(report?.accuracy != null ? report : null, game);
 
-  if (!plan || !moves.length) return null;
-  const box = { background: "#1c1f22", border: "1px solid #c9a227", borderRadius: 10, padding: 14, margin: "10px 0", textAlign: "left" };
-  if (!premium) return (
-    <div style={box}>
-      <strong>Coach report</strong>
-      <p>Get your strengths, weaknesses and what to practise next with Chess Premium.</p>
-      <button onClick={openPricing}>See Premium</button>
-    </div>
-  );
-  if (!report) return <div style={box}><strong>Coach report</strong><p>Ready when the analysis finishes.</p></div>;
-  if (report.accuracy == null) return null;
+  if (!plan || !moves.length || (report && report.accuracy == null)) return null;
 
-  const { accuracy, phases, weak, key, opening, queenEarly, castled, developed, length } = report;
-  const edge = (color === "w" ? 1 : -1) * (opening.mate != null ? (chance(opening) > 0.5 ? 1000 : -1000) : opening.cp);
-  const usual = past?.length ? average(past.map(g => g.accuracy)) : null;
-  const repeated = weak.find(([k]) => past && past.filter(g => g.weak.includes(k)).length >= Math.max(2, past.length / 2));
-  const habits = [
-    queenEarly && "Your queen came out early. Develop knights and bishops first.",
-    length >= 10 && developed < 3 && "Few knights and bishops were developed in the first 10 moves.",
-    length >= 12 && !castled && "You did not castle. Get your king safe early."
-  ].filter(Boolean);
+  let lines, focus;
+  if (!premium) lines = ["I can coach you after every game with Chess Premium."];
+  else if (!report) lines = ["Give me a moment, I'm still looking at your game."];
+  else if (tab) [lines, focus] = explain(tab, report, color);
+  else {
+    const { accuracy, weak } = report;
+    const usual = past?.length ? average(past.map(g => g.accuracy)) : null;
+    lines = [accuracy >= 85 ? "Great game!" : accuracy >= 72 ? "Good game!" : accuracy >= 58 ? "Not bad, but you can do better." : "Tough game. Let's learn from it."];
+    if (usual != null) lines.push(accuracy >= usual + 4 ? "You played better than usual." : accuracy <= usual - 4 ? "You played worse than usual." : "You played about as well as usual.");
+    const repeated = weak.find(k => past && past.filter(g => g.weak.includes(k)).length >= Math.max(2, past.length / 2));
+    const main = repeated ?? weak[0];
+    if (repeated) lines.push("I keep seeing the same problem in your games.");
+    if (main) lines.push(ADVICE[main][0]);
+    focus = main ? ADVICE[main][1] : "Keep it up and try a stronger opponent.";
+    lines.push("Press a button and I'll explain more.");
+  }
 
+  const button = { flex: 1, padding: "9px 4px", borderRadius: 8, border: "1px solid #3a4046", cursor: "pointer", fontWeight: "bold" };
   return (
-    <div style={box}>
-      <strong>Coach report: you played {grade(accuracy)} ({accuracy}% accuracy)</strong>
-      {past && <p>{usual == null ? "This is your first coach report. Review more games to see your progress."
-        : accuracy >= usual + 4 ? `Better than usual. Your recent average is ${usual}%.`
-        : accuracy <= usual - 4 ? `Below your usual level. Your recent average is ${usual}%.`
-        : `About your usual level (${usual}%).`}</p>}
-      {PHASES.map((name, i) => phases[i] != null && <div key={name}>{name}: <b>{grade(phases[i])}</b> ({phases[i]}%)</div>)}
-      <p>{edge > 60 ? "You came out of the opening ahead." : edge < -60 ? "You came out of the opening behind." : "The opening left an even game."}</p>
-      {weak.length ? <>
-        <b>What to work on</b>
-        <ul>{weak.slice(0, 3).map(([k, n]) => <li key={k}>{ADVICE[k][0]} ({n}×). {ADVICE[k][1]}</li>)}</ul>
-      </> : <p>No big mistakes. Nicely done.</p>}
-      {repeated && <p>This keeps happening in your games: <b>{ADVICE[repeated[0]][0].toLowerCase()}</b>. Practise this first.</p>}
-      {habits.length > 0 && <ul>{habits.map(h => <li key={h}>{h}</li>)}</ul>}
-      {key.length > 0 && <div>Replay these moments: {key.map(k => <button key={k.ply} onClick={() => onPick(k.ply)} style={{ marginRight: 6 }}>Move {k.number}: {k.san}</button>)}</div>}
+    <div style={{ margin: "10px 0", textAlign: "left" }}>
+      <div style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
+        <img src="/favicon.svg" alt="1Chess rook" style={{ width: 48, height: 48, flexShrink: 0 }} />
+        <div aria-live="polite" style={{ flex: 1, background: "#f2f0ea", color: "#1c1f22", borderRadius: "4px 14px 14px 14px", padding: "4px 14px" }}>
+          {lines.map(line => <p key={line} style={{ margin: "8px 0" }}>{line}</p>)}
+          {focus && <p style={{ margin: "8px 0" }}><b>Focus next:</b> {focus}</p>}
+        </div>
+      </div>
+      {!premium && <button onClick={openPricing} style={{ ...button, width: "100%", marginTop: 8 }}>See Premium</button>}
+      {report && <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
+        {TABS.map(name => <button key={name} aria-pressed={tab === name} onClick={() => setTab(tab === name ? null : name)}
+          style={{ ...button, background: tab === name ? "#81b64c" : "#2b3035", color: tab === name ? "#111" : "#fff" }}>{name}</button>)}
+      </div>}
     </div>
   );
 }
