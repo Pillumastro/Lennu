@@ -6,7 +6,7 @@ export default function PlatformStats({ puzzles }) {
   const stats = [
     [online?.toLocaleString() ?? "—", "Players online now"],
     [puzzles, "Puzzles, with a new one daily"],
-    ["33", "Stockfish levels, 100 to 3200"]
+    ["100–3200", "Bot strength (ELO)"]
   ];
   return (
     <dl className="hp-stats">
