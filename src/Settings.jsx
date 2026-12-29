@@ -1,8 +1,8 @@
-import PlanBadge from "./PlanBadge";
+import PlanCard from "./PlanCard";
 import { useState } from "react";
 import Logo from "./Logo";
 import { SPEEDS, getSpeed, setSpeed } from "./slide";
-import { PLAN_NAMES, usePlan, openPricing } from "./plan";
+import { usePlan } from "./plan";
 
 const button = { color: "white", border: "none", padding: 13, borderRadius: 7, cursor: "pointer", fontSize: 16 };
 
@@ -14,15 +14,12 @@ export default function Settings({ onBack, loggedIn, onLogout }) {
       <div style={{ maxWidth: 520, margin: "auto" }}>
         <Logo onHome={onBack} />
         <h2 style={{ color: "white", margin: "12px 0" }}>Settings</h2>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, background: "#1c2023", borderRadius: 10, padding: 14, marginBottom: 20 }}>
-          <span>Your plan: <PlanBadge plan={plan} /> <b>{plan ? PLAN_NAMES[plan] : "…"}</b></span>
-          <button style={{ ...button, padding: "9px 14px", background: plan === "free" ? "#2f7bff" : "#343a40" }} onClick={openPricing}>{plan === "free" ? "Upgrade" : "See plans"}</button>
-        </div>
+        <PlanCard plan={plan} />
         <p style={{ marginBottom: 10 }}>Piece movement speed</p>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(90px, 1fr))", gap: 8 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 4, background: "#1c2023", padding: 4, borderRadius: 12 }}>
           {SPEEDS.map(([name, ms]) => (
             <button key={name} aria-pressed={speed === ms} onClick={() => { setSpeed(ms); choose(ms); }}
-              style={{ ...button, background: speed === ms ? "#81b64c" : "#343a40" }}>
+              style={{ ...button, padding: "11px 2px", fontSize: 14, fontWeight: speed === ms ? 700 : 400, color: speed === ms ? "#10200a" : "#a4a9b0", background: speed === ms ? "#81b64c" : "none" }}>
               {name}
             </button>
           ))}
@@ -32,7 +29,7 @@ export default function Settings({ onBack, loggedIn, onLogout }) {
           Diamond icon from <a href="https://www.flaticon.com/free-icons/premium" target="_blank" rel="noreferrer" style={{ color: "#81b64c" }}>Flaticon</a>
         </p>
         <button style={{ ...button, background: "#343a40", width: "100%", marginTop: 24 }} onClick={onBack}>Back to menu</button>
-        <button style={{ ...button, background: "#b23b36", width: "100%", marginTop: 10 }} onClick={onLogout}>
+        <button style={{ ...button, background: "none", border: "1px solid #b23b36", color: "#ff8d86", width: "100%", marginTop: 10 }} onClick={onLogout}>
           {loggedIn ? "Log out" : "Exit guest"}
         </button>
       </div>

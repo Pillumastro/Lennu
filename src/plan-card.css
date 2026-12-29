@@ -1,0 +1,49 @@
+.pc-wrap { margin: 16px 0 24px; }
+.pc-card { display: flex; align-items: center; gap: 14px; padding: 18px; border-radius: 16px; background: #1d2023; border: 1px solid #2c3337; }
+.pc-card div { flex: 1; min-width: 0; }
+.pc-card small { display: block; color: #a4a9b0; }
+.pc-card strong { font-size: 20px; }
+.pc-premium { background: radial-gradient(circle at 12% 50%, #5a4317 0, transparent 55%), #1d2023; border-color: #6b5423; }
+.pc-premium strong { color: #ffc94a; }
+.pc-card.pc-plus { background: radial-gradient(circle at 12% 50%, #2f4a1c 0, transparent 55%), #1d2023; border-color: #45662a; }
+.pc-card.pc-plus strong { color: #a6d977; }
+.pc-see { border: 0; border-radius: 8px; background: #343940; color: #fff; padding: 9px 14px; font-size: 16px; cursor: pointer; white-space: nowrap; }
+.pc-free .pc-see { background: #2f7bff; }
+.pc-cast { display: flex; justify-content: flex-end; gap: 10px; padding-right: 20px; margin-bottom: -2px; }
+.pc-piece { border: 0; background: none; padding: 0; width: 52px; height: 64px; cursor: pointer; }
+.pc-piece svg { width: 100%; height: 100%; overflow: visible; }
+.pc-piece g { transform-origin: 50% 100%; transform-box: fill-box; }
+.pc-piece .pc-p { animation: pc-hop 2.4s ease-in-out infinite; }
+.pc-piece .pc-k { animation: pc-bow 4s ease-in-out infinite; }
+.pc-piece .pc-n { animation: pc-sass 3s ease-in-out infinite; }
+.pc-piece:hover g, .pc-piece:active g, .pc-piece:focus-visible g { animation: pc-hop .6s ease-in-out infinite; }
+.pc-gem { border: 0; background: none; padding: 0; width: 92px; height: 92px; flex: none; cursor: pointer; }
+.pc-gem svg { width: 100%; height: 100%; overflow: visible; }
+.pc-body { transform-origin: 50% 90%; animation: pc-strut 3.2s ease-in-out infinite; }
+.pc-gem.pc-flip .pc-body { animation: pc-flip .9s cubic-bezier(.3,1.4,.5,1); }
+.pc-wink { transform-box: fill-box; transform-origin: center; animation: pc-wink 3.2s infinite; }
+.pc-brow { animation: pc-brow 3.2s ease-in-out infinite; }
+.pc-halo { transform-origin: 40px 40px; animation: pc-turn 14s linear infinite; }
+.pc-glint { transform-box: fill-box; transform-origin: center; animation: pc-glint 3.2s infinite; }
+.pc-shine { animation: pc-shine 3.2s ease-in-out infinite; }
+.pc-spark { transform-box: fill-box; transform-origin: center; animation: pc-spark 1.6s ease-in-out infinite; fill: #fff3c4; }
+.pc-spark:nth-of-type(2) { animation-delay: .5s; }
+.pc-spark:nth-of-type(3) { animation-delay: 1s; }
+svg.pc-plus { width: 72px; height: 72px; flex: none; overflow: visible; }
+svg.pc-plus > g { transform-origin: 40px 40px; animation: pc-spin 5.6s cubic-bezier(.6,-.4,.3,1.5) infinite; }
+@keyframes pc-brow{0%,28%,48%,100%{transform:none}33%,42%{transform:translateY(-4px) rotate(-3deg)}}
+@keyframes pc-turn{to{transform:rotate(360deg)}}
+@keyframes pc-glint{0%,32%,50%,100%{transform:scale(0)}40%{transform:scale(1) rotate(90deg)}}
+@keyframes pc-strut{0%,45%,100%{transform:none}8%{transform:scale(1.12,.86)}18%{transform:translateY(-14px) rotate(-12deg) scale(.95,1.07)}28%{transform:scale(1.14,.86)}34%{transform:rotate(10deg)}40%{transform:rotate(-6deg)}}
+@keyframes pc-flip{0%{transform:none}20%{transform:scale(1.2,.75)}55%{transform:translateY(-30px) rotate(200deg) scale(1.1)}100%{transform:rotate(360deg)}}
+@keyframes pc-wink{0%,30%,42%,100%{transform:scaleY(1)}36%{transform:scaleY(.12)}}
+@keyframes pc-shine{0%,50%{transform:translateX(-70px)}75%,100%{transform:translateX(90px)}}
+@keyframes pc-spark{0%,100%{transform:scale(0) rotate(0)}50%{transform:scale(1) rotate(90deg)}}
+@keyframes pc-hop{0%,50%,100%{transform:none}10%{transform:scale(1.15,.85)}28%{transform:translateY(-16px) scale(.92,1.1)}42%{transform:scale(1.12,.88)}}
+@keyframes pc-bow{0%,55%,100%{transform:none}68%,80%{transform:rotate(-18deg)}}
+@keyframes pc-sass{0%,40%,100%{transform:none}50%,70%{transform:rotate(12deg)}60%,80%{transform:rotate(-6deg)}}
+@keyframes pc-spin{0%,17.5%{transform:none}35%{transform:rotate(180deg) scale(1.18)}42.5%,67.5%{transform:rotate(180deg)}85%{transform:rotate(360deg) scale(1.18)}92.5%,100%{transform:rotate(360deg)}}
+/* "Calm mode" in the app's settings stops the movement */
+.calm .pc-wrap * { animation: none !important; }
+.calm .pc-glint, .calm .pc-spark { transform: scale(0); }
+@media (max-width: 420px) { .pc-card { flex-wrap: wrap; } .pc-see { width: 100%; } }
