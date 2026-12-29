@@ -26,7 +26,7 @@ const button = { background: "#81b64c", color: "white", border: "none", padding:
 const gray = { ...button, background: "#343a40" };
 const field = { display: "block", width: "100%", padding: 13, margin: "8px 0 14px", borderRadius: 7, border: "1px solid #444", background: "#111315", color: "white", fontSize: 16 };
 const off = disabled => (disabled ? { opacity: 0.45, cursor: "default" } : null);
-const size = "max(34px, min(calc((100vw - 64px - var(--side, 0px)) / 8), calc((100vh - 270px) / 8), 90px))";
+const size = "max(34px, min(calc((100vw - 64px - var(--side, 0px)) / 8), calc((100vh - 220px) / 8), 100px))";
 
 const colours = [["w", "White", "#eee", "♔", "#111"], ["b", "Black", "#111", "♚", "#fff"], ["random", "Random", "linear-gradient(135deg, #eee 50%, #111 50%)", "?", "#81b64c"]];
 

@@ -488,7 +488,7 @@ function App() {
 
           <div style={{
             display: "grid",
-            gridTemplateColumns: "repeat(8, min(calc((100vw - 64px - var(--side, 0px)) / 8), 11vh, 90px))",
+            gridTemplateColumns: "repeat(8, min(calc((100vw - 64px - var(--side, 0px)) / 8), 12vh, 100px))",
             border: "5px solid #262a2d",
             position: "relative",
             width: "fit-content"
@@ -507,8 +507,8 @@ function App() {
                     {...squareProps(square, clickSquare, piece?.color === game.turn())}
                     style={{
                       background: wood(light, isSelected),
-                      width: "min(calc((100vw - 64px - var(--side, 0px)) / 8), 11vh, 90px)",
-                      height: "min(calc((100vw - 64px - var(--side, 0px)) / 8), 11vh, 90px)",
+                      width: "min(calc((100vw - 64px - var(--side, 0px)) / 8), 12vh, 100px)",
+                      height: "min(calc((100vw - 64px - var(--side, 0px)) / 8), 12vh, 100px)",
                       display: "flex",
                       justifyContent: "center",
                       alignItems: "center",

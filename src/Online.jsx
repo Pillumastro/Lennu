@@ -327,7 +327,7 @@ export default function Online({ userId, onExit, menu }) {
           <PlayerBar {...theirs} time={timeLeft(color === "w" ? "b" : "w")} turn={playing && !myTurn} onOpen={setViewing} />
           <Captured chess={board} color={color === "w" ? "b" : "w"} />
           {past && <div style={{ margin: "8px 0" }}><button onClick={live} style={{ background: "#f0c674", border: "none", borderRadius: 7, padding: "8px 12px", cursor: "pointer" }}>Viewing an earlier move. Back to current</button></div>}
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(8, min(calc((100vw - 64px - var(--side, 0px)) / 8), 11vh, 90px))", justifyContent: "center", position: "relative", width: "fit-content", margin: "0 auto" }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(8, min(calc((100vw - 64px - var(--side, 0px)) / 8), 12vh, 100px))", justifyContent: "center", position: "relative", width: "fit-content", margin: "0 auto" }}>
             {cells.map(({ piece, square, light }, index) => {
               const waiting = pending ?? premove;
               const ghost = !past && playing && waiting?.to === square;
@@ -335,7 +335,7 @@ export default function Online({ userId, onExit, menu }) {
               const dot = past ? false : myTurn ? targets.includes(square) : playing && premoveTargets(chess, selected).includes(square);
               return (
               <div key={square} className="cg-wrap" {...squareProps(square, click, !past && playing && piece?.color === color)} style={{
-                height: "min(calc((100vw - 64px - var(--side, 0px)) / 8), 11vh, 90px)", display: "flex", justifyContent: "center", alignItems: "center",
+                height: "min(calc((100vw - 64px - var(--side, 0px)) / 8), 12vh, 100px)", display: "flex", justifyContent: "center", alignItems: "center",
                 position: "relative", cursor: "pointer", touchAction: "none", userSelect: "none",
                 background: wood(light, (!past && selected === square) || promotion?.from === square || promotion?.to === square),
                 color: piece?.color === "w" ? "#fff" : "#111",
