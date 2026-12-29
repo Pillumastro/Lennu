@@ -6,7 +6,7 @@ import { getPref } from "./prefs";
 const names = new Intl.DisplayNames(["en"], { type: "region" });
 const COUNTRIES = CODES.map(c => [c, names.of(c)]).sort((a, b) => a[1].localeCompare(b[1]));
 
-export const FLAG_STYLES = { wave: "Waving", glow: "Glowing", ball: "Countryball" };
+export const FLAG_STYLES = { glow: "Glowing", ball: "Countryball" };
 
 // id: the player, so their chosen animation is shown. look: override it (used for previews).
 export default function Flag({ code, id, look }) {
@@ -19,11 +19,6 @@ export default function Flag({ code, id, look }) {
   const sprite = (w, h, dx = 0, dy = 0) => ({ backgroundImage: "url(/flags.png)", backgroundSize: `${w * 14}px ${h * 15}px`, backgroundPosition: `${-(col * w + dx)}px ${-(row * h + dy)}px` });
   const name = names.of(code);
 
-  if (style === "wave") return (
-    <span className="flag-wave" role="img" aria-label={name} title={name}>
-      {Array.from({ length: 8 }, (_, i) => <i key={i} style={{ ...sprite(24, 18, i * 3), animationDelay: `${i * -0.14}s` }} />)}
-    </span>
-  );
   if (style === "ball") return (
     <span className="flag-ball" role="img" aria-label={`${name} countryball`} title={name} style={sprite(32, 24, 6, 2)}>
       <i /><i />
