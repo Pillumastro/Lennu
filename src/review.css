@@ -73,3 +73,11 @@ body:has(.rv) { margin: 0; background: #111315; }
 .rv-limit h3 { color: #fff; margin: 0 0 8px; }
 .rv .rv-upgrade { background: #2f7bff; font-weight: 600; }
 .rv .rv-upgrade:hover { background: #1f68e6; }
+.rv-coach { display: flex; align-items: flex-start; gap: 14px; }
+.rv-coach-face { display: grid; place-items: center; flex: none; width: 56px; height: 56px; border-radius: 50%; background: #81b64c; color: #fff; font-size: 34px; }
+.rv-bubble { position: relative; flex: 1; min-height: 92px; background: #fff; color: #262421; border-radius: 12px; padding: 12px 14px; }
+.rv-bubble::before { content: ""; position: absolute; left: -9px; top: 18px; border: 9px solid transparent; border-left: 0; border-right-color: #fff; }
+.rv-bubble-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.rv-bubble-top strong { display: flex; align-items: center; gap: 7px; }
+.rv-bubble-top > span { background: #e8e8e8; border-radius: 4px; padding: 2px 7px; font-weight: bold; }
+.rv-bubble p { margin: 8px 0 0; line-height: 1.4; }

@@ -9,6 +9,7 @@ import { getPref } from "./prefs";
 import { DAILY_REVIEWS } from "./reviewLimit";
 import ReviewGate from "./ReviewGate";
 import Coach from "./Coach";
+import { comment } from "./commentary";
 import { useTyped, Part } from "./Typed";
 import "./review.css";
 
@@ -37,7 +38,7 @@ function why(move, before, after) {
     : lost ? `${move.san} lets ${them} play ${reply} and win the ${lost.name} on ${lost.square}.`
     : missed && before.best !== move.lan ? `${me} missed ${better}, which wins the ${missed.name} on ${missed.square}.`
     : `${move.san} makes ${me}’s position weaker.`;
-  return [reason, better && `Better was ${better}.`, reply && `The arrow shows ${them}’s best reply, ${reply}.`].filter(Boolean).join(" ");
+  return [reason, better && `Better was ${better}.`, reply && `${them}’s best reply is ${reply}.`].filter(Boolean).join(" ");
 }
 
 // Analyses several positions at once, one Stockfish per spare processor core
@@ -241,6 +242,8 @@ function ReviewScreen({ pgn, color = "w", onClose, left, coach = true }) {
   const white = current ? chance(current) : 0.5;
   const explanation = listed && !picked && options.length > 0 && evals[ply] ? why(played, evals[ply - 1], evals[ply]) : "";
   const typed = useTyped(explanation);
+  const said = !played ? "Let’s go through this game together. Press the next arrow and I’ll talk you through every move."
+    : comment(played, ply, kind, color, bad && evals[ply - 1] && evals[ply] ? why(played, evals[ply - 1], evals[ply]) : "");
   const flip = color === "b";
   const cells = new Chess(fens[shown]).board().flatMap((row, r) =>
     row.map((piece, c) => ({ piece, square: "abcdefgh"[c] + (8 - r), light: (r + c) % 2 === 0 })));
@@ -288,8 +291,17 @@ function ReviewScreen({ pgn, color = "w", onClose, left, coach = true }) {
           </div>
           {coach && <Coach moves={moves} evals={evals} color={color} ready={analysed === fens.length} />}
           <OpeningName moves={moves.slice(0, ply).map(m => m.san)} />
+          <div className="rv-coach" aria-live="polite">
+            <span className="rv-coach-face" aria-hidden="true">♜</span>
+            <div className="rv-bubble">
+              <div className="rv-bubble-top">
+                <strong>{kind && <Badge kind={kind} />}{played ? `${played.san}${kind ? ` · ${kind}` : ""}` : "Coach Rook"}</strong>
+                {evals[ply] && <span>{text(evals[ply])}</span>}
+              </div>
+              <p>{said}</p>
+            </div>
+          </div>
           <div className="rv-card">
-            <strong>{played ? `${played.san}${kind ? ` is ${kind === "Book" ? "a book move" : kind === "Best" ? "the best move" : kind === "Inaccuracy" ? "an inaccuracy" : kind === "Excellent" ? "excellent" : kind === "Good" || kind === "Great" ? `a ${kind.toLowerCase()} move` : `a ${kind.toLowerCase()}`}` : ""}` : "Starting position"}</strong>
             {explanation ? <p><Part text={explanation} n={typed} /></p>
               : (picked || !options.length) && <p>{picked ? `${toSan(shown, picked.move)} instead of ${played.san}.` : comparing ? `Better was ${san(shown)}.` : san(ply) ? `Arrow: ${new Chess(fens[ply]).turn() === "w" ? "White" : "Black"}’s best ${played ? "reply" : "move"}, ${san(ply)}.` : current ? "The game is over." : "Waiting for Stockfish."}</p>}
             {canImprove && <button onClick={() => setBetter(!better)}>{comparing ? "Back to the game move" : `Show better move (${san(ply - 1)})`}</button>}
