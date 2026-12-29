@@ -38,7 +38,7 @@ function why(move, before, after) {
     : lost ? `${move.san} lets ${them} play ${reply} and win the ${lost.name} on ${lost.square}.`
     : missed && before.best !== move.lan ? `${me} missed ${better}, which wins the ${missed.name} on ${missed.square}.`
     : `${move.san} makes ${me}’s position weaker.`;
-  return [reason, better && `Better was ${better}.`, reply && `${them}’s best reply is ${reply}.`].filter(Boolean).join(" ");
+  return [reason, better && `• Better was ${better}`, reply && `• ${them}’s best reply is ${reply}`].filter(Boolean).join("\n");
 }
 
 // Analyses several positions at once, one Stockfish per spare processor core
@@ -293,7 +293,7 @@ function ReviewScreen({ pgn, color = "w", onClose, left, coach = true }) {
             note={played ? { title: <>{kind && <Badge kind={kind} />} {played.san}{kind ? ` · ${kind}` : ""}</>, score: evals[ply] && text(evals[ply]), text: said } : null} />}
           <OpeningName moves={moves.slice(0, ply).map(m => m.san)} />
           <div className="rv-card">
-            {explanation ? <p><Part text={explanation} n={typed} /></p>
+            {explanation ? <p style={{ whiteSpace: "pre-line" }}><Part text={explanation} n={typed} /></p>
               : (picked || !options.length) && <p>{picked ? `${toSan(shown, picked.move)} instead of ${played.san}.` : comparing ? `Better was ${san(shown)}.` : san(ply) ? `Arrow: ${new Chess(fens[ply]).turn() === "w" ? "White" : "Black"}’s best ${played ? "reply" : "move"}, ${san(ply)}.` : current ? "The game is over." : "Waiting for Stockfish."}</p>}
             {canImprove && <button onClick={() => setBetter(!better)}>{comparing ? "Back to the game move" : `Show better move (${san(ply - 1)})`}</button>}
             {options.length > 0 && <button className="rv-explain" aria-expanded={listed} onClick={() => { setListed(!listed); setChoice(null); }}>{picked ? "Back to the game move" : listed ? "Close explanation" : "Explain"}</button>}

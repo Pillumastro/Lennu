@@ -147,7 +147,7 @@ export default function Coach({ moves, evals, color, ready, note }) {
         <div aria-live="polite" style={{ flex: 1, background: "#f2f0ea", color: "#1c1f22", borderRadius: "4px 14px 14px 14px", padding: "4px 14px" }}>
           {talking ? <>
             <p style={{ margin: "8px 0", display: "flex", justifyContent: "space-between", gap: 8 }}><b>{note.title}</b>{note.score && <b>{note.score}</b>}</p>
-            <p style={{ margin: "8px 0" }}>{note.text}</p>
+            <p style={{ margin: "8px 0", whiteSpace: "pre-line" }}>{note.text}</p>
           </> : <>
           {lines.map((line, i) => <p key={line} style={{ margin: "8px 0" }}><Part text={line} n={n - from(i)} /></p>)}
           {focus && <p style={{ margin: "8px 0" }}><b style={{ visibility: n > from(lines.length) ? "visible" : "hidden" }}>Focus next:</b> <Part text={focus} n={n - from(lines.length)} /></p>}
