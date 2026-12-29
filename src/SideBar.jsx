@@ -8,6 +8,7 @@ import { PLAN_NAMES, usePlan } from "./plan";
 
 const Icon = ({ d }) => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#9aa0a6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>;
 const PATHS = {
+  bot: "M12 4v4M5 8h14v11H5zM9 13h.01M15 13h.01M2 12v4M22 12v4",
   play: "M7 4l12 8-12 8z",
   puzzles: "M4 8h5a3 3 0 1 1 6 0h5v5a3 3 0 1 0 0 6v1H4z",
   tournaments: "M7 4h10v5a5 5 0 0 1-10 0zM7 6H3c0 4 2 5 4 5M17 6h4c0 4-2 5-4 5M12 14v5M8 20h8",
@@ -25,7 +26,7 @@ export default function SideBar({ profile, loggedIn, active, onSelect }) {
   const plan = usePlan();
   const perks = usePerks(profile?.id);
   // [view, label, icon, disabled, extra view that highlights it]
-  const links = [[loggedIn ? "online" : "bots", "Play", "play", false, "bots"], ["puzzles", "Puzzles", "puzzles"],
+  const links = [[loggedIn ? "online" : "bots", "Play", "play"], ["bots", "Play Bot", "bot"], ["puzzles", "Puzzles", "puzzles"],
     ["tournaments", "Tournaments", "tournaments", true], ["openings", "Learn", "learn"],
     ["history", "Analysis", "analysis", !loggedIn], ["leaderboard", "Leaderboards", "leaderboard", !profile], ["profile", "Profile", "profile", !profile]];
   return (
