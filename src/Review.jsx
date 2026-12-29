@@ -2,19 +2,43 @@ import { OpeningName } from "./Openings";
 import { useState, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { Chess } from "chess.js";
 import Square, { wood } from "./Square";
-import { KINDS, chance, classify } from "./classify";
+import { KINDS, chance, classify, exchange } from "./classify";
 import { playMove, soundOn, setSound } from "./sounds";
 import { getSpeed } from "./slide";
 import { getPref } from "./prefs";
 import { DAILY_REVIEWS } from "./reviewLimit";
 import ReviewGate from "./ReviewGate";
 import Coach from "./Coach";
+import { useTyped, Part } from "./Typed";
 import "./review.css";
 
 const text = e => e.mate != null ? (e.mate === 0 ? "#" : `M${Math.abs(e.mate)}`) : (e.cp > 0 ? "+" : "") + (e.cp / 100).toFixed(1);
 
 // Finished analyses, so reopening a game is instant until the page is refreshed
 const cache = new Map();
+
+const NAMES = { p: "pawn", n: "knight", b: "bishop", r: "rook", q: "queen" };
+
+// Why the move was bad, from the positions and Stockfish's results around it
+function why(move, before, after) {
+  const white = move.color === "w", sign = white ? 1 : -1;
+  const me = white ? "White" : "Black", them = white ? "Black" : "White";
+  // The piece this move wins, if the capture really gains material
+  const wins = (fen, lan) => {
+    if (!lan || lan === "(none)") return null;
+    const game = new Chess(fen), square = lan.slice(2, 4), target = game.get(square);
+    return target && exchange(game, square) > 0 ? { name: NAMES[target.type], square } : null;
+  };
+  const toSan = (fen, lan) => lan && lan !== "(none)" ? new Chess(fen).move({ from: lan.slice(0, 2), to: lan.slice(2, 4), promotion: lan[4] }).san : null;
+  const reply = toSan(move.after, after.best), better = toSan(move.before, before.best);
+  const lost = wins(move.after, after.best), missed = wins(move.before, before.best);
+  const reason = after.mate * sign < 0 ? `${move.san} lets ${them} force checkmate.`
+    : before.mate * sign > 0 ? `${me} had a forced checkmate, and ${move.san} misses it.`
+    : lost ? `${move.san} lets ${them} play ${reply} and win the ${lost.name} on ${lost.square}.`
+    : missed && before.best !== move.lan ? `${me} missed ${better}, which wins the ${missed.name} on ${missed.square}.`
+    : `${move.san} makes ${me}’s position weaker.`;
+  return [reason, better && `Better was ${better}.`, reply && `The arrow shows ${them}’s best reply, ${reply}.`].filter(Boolean).join(" ");
+}
 
 // Analyses several positions at once, one Stockfish per spare processor core
 function useAnalysis(fens) {
@@ -215,6 +239,8 @@ function ReviewScreen({ pgn, color = "w", onClose, left, coach = true }) {
   // Score of a suggested move, from White's side
   const score = o => (o.mate < 0 ? "-" : "") + text(o);
   const white = current ? chance(current) : 0.5;
+  const explanation = listed && !picked && options.length > 0 && evals[ply] ? why(played, evals[ply - 1], evals[ply]) : "";
+  const typed = useTyped(explanation);
   const flip = color === "b";
   const cells = new Chess(fens[shown]).board().flatMap((row, r) =>
     row.map((piece, c) => ({ piece, square: "abcdefgh"[c] + (8 - r), light: (r + c) % 2 === 0 })));
@@ -251,7 +277,7 @@ function ReviewScreen({ pgn, color = "w", onClose, left, coach = true }) {
                   {!comparing && kind && played.to === square && <Badge kind={kind} />}
                 </div>
               ))}
-              {(arrows || picked) && best && <Arrow move={best} flip={flip} />}
+              {(arrows || listed) && best && <Arrow move={best} flip={flip} />}
             </div>
           </div>
           {side(flip ? "b" : "w")}
@@ -264,9 +290,10 @@ function ReviewScreen({ pgn, color = "w", onClose, left, coach = true }) {
           <OpeningName moves={moves.slice(0, ply).map(m => m.san)} />
           <div className="rv-card">
             <strong>{played ? `${played.san}${kind ? ` is ${kind === "Book" ? "a book move" : kind === "Best" ? "the best move" : kind === "Inaccuracy" ? "an inaccuracy" : kind === "Excellent" ? "excellent" : kind === "Good" || kind === "Great" ? `a ${kind.toLowerCase()} move` : `a ${kind.toLowerCase()}`}` : ""}` : "Starting position"}</strong>
-            <p>{picked ? `${toSan(shown, picked.move)} instead of ${played.san}.` : comparing ? `Better was ${san(shown)}.` : san(ply) ? `Arrow: ${new Chess(fens[ply]).turn() === "w" ? "White" : "Black"}’s best ${played ? "reply" : "move"}, ${san(ply)}.` : current ? "The game is over." : "Waiting for Stockfish."}</p>
+            {explanation ? <p><Part text={explanation} n={typed} /></p>
+              : (picked || !options.length) && <p>{picked ? `${toSan(shown, picked.move)} instead of ${played.san}.` : comparing ? `Better was ${san(shown)}.` : san(ply) ? `Arrow: ${new Chess(fens[ply]).turn() === "w" ? "White" : "Black"}’s best ${played ? "reply" : "move"}, ${san(ply)}.` : current ? "The game is over." : "Waiting for Stockfish."}</p>}
             {canImprove && <button onClick={() => setBetter(!better)}>{comparing ? "Back to the game move" : `Show better move (${san(ply - 1)})`}</button>}
-            {options.length > 0 && <button aria-expanded={listed} onClick={() => { setListed(!listed); setChoice(null); }}>{listed ? "Back to the game move" : "What would’ve been better?"}</button>}
+            {options.length > 0 && <button className="rv-explain" aria-expanded={listed} onClick={() => { setListed(!listed); setChoice(null); }}>{picked ? "Back to the game move" : listed ? "Close explanation" : "Explain"}</button>}
             {listed && <div className="rv-better">
               {options.map((o, i) => (
                 <button key={o.move} aria-pressed={choice === i} onClick={() => setChoice(i)}>

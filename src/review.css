@@ -4,6 +4,7 @@
 .rv h2 { margin: 0; color: #fff; font-size: 22px; }
 .rv button { background: #343a40; color: #fff; border: 0; border-radius: 6px; padding: 8px 14px; font: inherit; cursor: pointer; }
 .rv button:hover { background: #454c54; }
+.rv button.rv-explain { background: #81b64c; font-weight: 700; }
 .rv button:focus-visible { outline: 2px solid #fff; }
 .rv main { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 20px; }
 .rv-side { display: flex; align-items: center; gap: 8px; margin: 6px 0 6px 34px; font-weight: 600; }

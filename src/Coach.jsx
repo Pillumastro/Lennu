@@ -3,6 +3,7 @@ import { Chess } from "chess.js";
 import { chance } from "./classify";
 import { usePlan, openPricing } from "./plan";
 import { supabase } from "./supabase";
+import { useTyped, Part } from "./Typed";
 
 const TABS = ["Opening", "Strategy", "Endgame"];
 const average = list => Math.round(list.reduce((a, b) => a + b, 0) / list.length);
@@ -112,11 +113,10 @@ export default function Coach({ moves, evals, color, ready }) {
   const game = moves.map(m => m.san).join(" ");
   const past = useHistory(report?.accuracy != null ? report : null, game);
 
-  if (!plan || !moves.length || (report && report.accuracy == null)) return null;
-
-  let lines, focus;
+  let lines = [], focus;
   if (!premium) lines = ["I can coach you after every game with Chess Premium."];
   else if (!report) lines = ["Give me a moment, I'm still looking at your game."];
+  else if (report.accuracy == null) lines = [];
   else if (tab) [lines, focus] = explain(tab, report, color);
   else {
     const { accuracy, weak } = report;
@@ -131,14 +131,19 @@ export default function Coach({ moves, evals, color, ready }) {
     lines.push("Press a button and I'll explain more.");
   }
 
+  const n = useTyped([...lines, focus ?? ""].join("\n"));
+  if (!plan || !moves.length || (report && report.accuracy == null)) return null;
+  // Where each sentence begins in the typed text
+  const from = i => lines.slice(0, i).join("\n").length + (i ? 1 : 0);
+
   const button = { flex: 1, padding: "9px 4px", borderRadius: 8, border: "1px solid #3a4046", cursor: "pointer", fontWeight: "bold" };
   return (
     <div style={{ margin: "10px 0", textAlign: "left" }}>
       <div style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
         <img src="/favicon.svg" alt="1Chess rook" style={{ width: 48, height: 48, flexShrink: 0 }} />
         <div aria-live="polite" style={{ flex: 1, background: "#f2f0ea", color: "#1c1f22", borderRadius: "4px 14px 14px 14px", padding: "4px 14px" }}>
-          {lines.map(line => <p key={line} style={{ margin: "8px 0" }}>{line}</p>)}
-          {focus && <p style={{ margin: "8px 0" }}><b>Focus next:</b> {focus}</p>}
+          {lines.map((line, i) => <p key={line} style={{ margin: "8px 0" }}><Part text={line} n={n - from(i)} /></p>)}
+          {focus && <p style={{ margin: "8px 0" }}><b style={{ visibility: n > from(lines.length) ? "visible" : "hidden" }}>Focus next:</b> <Part text={focus} n={n - from(lines.length)} /></p>}
         </div>
       </div>
       {!premium && <button onClick={openPricing} style={{ ...button, width: "100%", marginTop: 8 }}>See Premium</button>}

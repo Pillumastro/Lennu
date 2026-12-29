@@ -11,7 +11,7 @@ const VALUE = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 };
 export const chance = e => e.win ?? (e.mate != null ? (e.mate > 0 ? 1 : 0) : 1 / (1 + Math.exp(-e.cp / 250)));
 
 // Material the side to move can win by capturing on one square
-function exchange(game, square) {
+export function exchange(game, square) {
   const takes = game.moves({ verbose: true }).filter(m => m.to === square && m.captured);
   if (!takes.length) return 0;
   const m = takes.sort((a, b) => VALUE[a.piece] - VALUE[b.piece])[0];
