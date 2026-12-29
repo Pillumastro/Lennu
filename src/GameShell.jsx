@@ -4,7 +4,8 @@ import { getPref } from "./prefs";
 
 // Keeps the side menu next to a game
 const shell = `
-.dash.game { --side: 200px; }
+.dash.game { --side: 184px; }
+@media (min-width: 701px) and (max-width: 960px) { .dash.game { --side: 88px; } }
 .dash.game main { padding: 0; max-width: none; }
 .game-page { flex: 1; min-width: 0; }
 @media (max-width: 700px) { .dash.game { --side: 0px; } .game-page { padding-bottom: 72px; } }

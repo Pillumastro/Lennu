@@ -60,8 +60,22 @@ const size = "max(34px, min(calc((100vw - 64px - var(--side, 0px)) / 8), calc((1
 export default function Puzzles({ profile, loggedIn, onSelect }) {
   const [saved, setSaved] = useState(load);
   const [mode, setMode] = useState("daily");
-  const index = mode === "daily" ? today() % PUZZLES.length : (saved.next ?? 0) % PUZZLES.length;
-  const puzzle = PUZZLES[index];
+  // The Lichess set (CC0) is only downloaded when Practice is opened
+  const [set, setSet] = useState(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (mode !== "practice" || set) return;
+    setFailed(false);
+    fetch("/lichess-puzzles.json")
+      .then(r => r.ok ? r.json() : Promise.reject())
+      .then(rows => setSet(rows.map(([id, fen, line, rating]) => ({ id, fen, rating, line: line.split(" "), n: Math.ceil(line.split(" ").length / 2) }))))
+      .catch(() => setFailed(true));
+  }, [mode, set]);
+  const practice = mode === "practice";
+  const loading = practice && !set;
+  const day = today() % PUZZLES.length;
+  const index = practice ? (set ? (saved.next ?? 0) % set.length : 0) : day;
+  const puzzle = practice && set ? set[index] : PUZZLES[day];
   const [played, setPlayed] = useState([]);
   const [selected, setSelected] = useState(null);
   const [wrong, setWrong] = useState(null); // { square, n } of the last miss
@@ -74,8 +88,8 @@ export default function Puzzles({ profile, loggedIn, onSelect }) {
     return game;
   }, [puzzle, played]);
   const me = puzzle.fen.split(" ")[1];
-  const solved = chess.isCheckmate();
-  const myTurn = !solved && !showing && chess.turn() === me;
+  const solved = chess.isCheckmate() || played.length === puzzle.line.length;
+  const myTurn = !loading && !solved && !showing && chess.turn() === me;
   const [promotion, askPromotion, cancelPromotion] = usePromotion(myTurn ? chess.fen() : "");
   useMoveSound(chess);
   useSlide(chess);
@@ -97,7 +111,7 @@ export default function Puzzles({ profile, loggedIn, onSelect }) {
 
   // The defender's reply, or the rest of the solution when it was asked for
   useEffect(() => {
-    if (solved || (!showing && chess.turn() === me)) return;
+    if (loading || solved || (!showing && chess.turn() === me)) return;
     const reply = puzzle.line[played.length];
     if (!reply) return;
     const id = setTimeout(() => setPlayed([...played, reply]), 700);
@@ -107,7 +121,7 @@ export default function Puzzles({ profile, loggedIn, onSelect }) {
   // Remembers solved puzzles. The streak only counts the daily one, without seeing the answer
   useEffect(() => {
     if (!solved || showing) return;
-    const values = { done: [...new Set([...(saved.done ?? []), index])] };
+    const values = practice ? { solved: [...new Set([...(saved.solved ?? []), puzzle.id])] } : {};
     if (mode === "daily" && saved.last !== today()) {
       values.last = today();
       values.streak = saved.last === today() - 1 ? saved.streak + 1 : 1;
@@ -143,11 +157,12 @@ export default function Puzzles({ profile, loggedIn, onSelect }) {
   if (me === "b") cells.reverse();
   const hinted = hint ? puzzle.line[played.length]?.slice(0, 2) : null;
   const streak = saved.last >= today() - 1 ? saved.streak : 0;
-  const done = saved.done ?? [];
+  const done = saved.solved ?? [];
   const moves = Math.ceil(played.length / 2);
   const goTo = i => { restart(); save({ next: i }); };
   const lastMove = chess.history({ verbose: true }).at(-1);
-  const [tone, status] = solved ? ["good", showing ? "That was the solution." : "Checkmate. Puzzle solved."]
+  const [tone, status] = loading ? [failed ? "bad" : "", failed ? "Could not load puzzles. Check your connection and reopen Practice." : "Loading puzzles…"]
+    : solved ? ["good", showing ? "That was the solution." : "Puzzle solved."]
     : showing ? ["", "Playing the solution…"]
     : wrong ? ["bad", "Not that one. Try again."]
     : played.length ? ["good", "Good move. Keep going."]
@@ -174,14 +189,14 @@ export default function Puzzles({ profile, loggedIn, onSelect }) {
         <section className="pz-panel">
           <div className="pz-tabs">
             {[["daily", "Daily puzzle"], ["practice", "Practice"]].map(([id, label]) => (
-              <button key={id} aria-pressed={mode === id} onClick={() => { restart(); setMode(id); }}>{label}</button>
+              <button key={id} aria-pressed={mode === id} onClick={() => { restart(); setFailed(false); setMode(id); }}>{label}</button>
             ))}
           </div>
           <div className="pz-head">
             <span className="pz-side" style={{ background: me === "w" ? "#f2f0ea" : "#08090a" }} />
             <div>
               <h2>{me === "w" ? "White" : "Black"} to move</h2>
-              <div className="pz-sub">Mate in {puzzle.n}{mode === "practice" && `, puzzle ${index + 1} of ${PUZZLES.length}`}</div>
+              <div className="pz-sub">{practice && set ? `Rating ${puzzle.rating}, puzzle ${(index + 1).toLocaleString()} of ${set.length.toLocaleString()}` : `Mate in ${puzzle.n}`}</div>
             </div>
           </div>
           <div className="pz-track" role="img" aria-label={`${moves} of ${puzzle.n} moves played`}>
@@ -190,10 +205,14 @@ export default function Puzzles({ profile, loggedIn, onSelect }) {
           <div className={`pz-status ${tone}`} role="status">{status}</div>
           <div className="pz-actions">
             <button disabled={!myTurn} onClick={() => setHint(true)}>Hint</button>
-            <button disabled={solved || showing} onClick={() => { setShowing(true); setSelected(null); setHint(false); setWrong(null); }}>Solution</button>
+            <button disabled={loading || solved || showing} onClick={() => { setShowing(true); setSelected(null); setHint(false); setWrong(null); }}>Solution</button>
             <button disabled={!played.length && !wrong} onClick={restart}>Retry</button>
           </div>
-          {mode === "practice" && <button className="go" onClick={() => goTo((index + 1) % PUZZLES.length)}>Next puzzle</button>}
+          {practice && set && <div className="pz-actions">
+            <button disabled={!index} onClick={() => goTo(index - 1)}>Previous</button>
+            <button onClick={() => goTo(Math.floor(Math.random() * set.length))}>Random</button>
+          </div>}
+          {practice && set && <button className="go" onClick={() => goTo((index + 1) % set.length)}>Next puzzle</button>}
           <div className="pz-foot">
             {mode === "daily" ? (
               <>
@@ -213,13 +232,8 @@ export default function Puzzles({ profile, loggedIn, onSelect }) {
               </>
             ) : (
               <>
-                <div className="pz-row">Solved <b>{done.length} of {PUZZLES.length}</b></div>
-                <div className="pz-list">
-                  {PUZZLES.map((_, i) => (
-                    <button key={i} className={done.includes(i) ? "done" : ""} aria-current={i === index}
-                      aria-label={`Puzzle ${i + 1}${done.includes(i) ? ", solved" : ""}`} onClick={() => goTo(i)}>{i + 1}</button>
-                  ))}
-                </div>
+                <div className="pz-row">Solved <b>{done.length.toLocaleString()}</b></div>
+                <div className="pz-sub">Puzzles get harder as you go. From the Lichess puzzle database.</div>
               </>
             )}
           </div>

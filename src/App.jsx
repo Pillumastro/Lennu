@@ -413,8 +413,8 @@ function App() {
     return <Records userId={userId} view={view} onBack={() => setView("menu")} />;
   }
 
-  if (session && profile && view === "profile") {
-    return <Profile profile={profile} onSaved={setProfile} onSelect={setView} onLogout={logout} />;
+  if (session && profile && (view === "profile" || view === "leaderboard")) {
+    return <Profile key={view} initialTab={view === "leaderboard" ? "Ratings" : undefined} profile={profile} onSaved={setProfile} onSelect={setView} onLogout={logout} />;
   }
 
   if (view === "settings") {

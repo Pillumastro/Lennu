@@ -13,6 +13,10 @@ import { supabase } from "./supabase";
 import { Chess } from "chess.js";
 import Square, { wood } from "./Square";
 import { loadBot } from "./saves";
+import PUZZLES from "./puzzles.json";
+import PlatformStats from "./PlatformStats";
+import { PUZZLE_COUNT } from "./puzzleCount";
+import "./home.css";
 
 const page = { minHeight: "100vh", background: "#111315", color: "white", fontFamily: "Arial, sans-serif", padding: 25 };
 const box = { maxWidth: 520, margin: "auto" };
@@ -24,7 +28,7 @@ export const css = `
 #root { width: 100%; max-width: none; margin: 0; border: 0; }
 .dash { min-height: 100vh; display: flex; background: #161a1d; color: #eee; font-family: Nunito, Arial, sans-serif; letter-spacing: 0; text-align: left; }
 .dash button, .dash input, .dash select, .dash textarea { font-family: inherit; }
-.side { width: 200px; flex-shrink: 0; background: #101315; padding: 18px 10px; display: flex; flex-direction: column; gap: 4px; }
+.side { width: 184px; flex-shrink: 0; background: #101315; padding: 18px 10px; display: flex; flex-direction: column; gap: 4px; }
 .side b { color: #81b64c; font-size: 26px; padding: 0 10px 14px; }
 .side button { background: none; border: 0; color: #ccc; font-size: 16px; font-weight: bold; text-align: left; padding: 11px 10px; border-radius: 6px; cursor: pointer; }
 .side button { display: flex; align-items: center; gap: 12px; padding-top: 8px; padding-bottom: 8px; }
@@ -40,7 +44,7 @@ export const css = `
 .side > * { flex-shrink: 0; }
 .side .home { padding: 0 6px 10px; }
 .side .home img { width: 140px; }
-.side button.on { background: #23301c; color: white; box-shadow: inset 3px 0 0 #81b64c; }
+.side button.on { background: #14274a; color: white; box-shadow: inset 3px 0 0 #2f7bff; }
 .foot { margin-top: auto; display: flex; flex-direction: column; gap: 6px; }
 .dash .me { display: flex; align-items: center; gap: 8px; padding: 8px; text-align: left; }
 .tools { display: flex; justify-content: center; gap: 14px; border-top: 1px solid #2f3437; padding-top: 6px; }
@@ -74,6 +78,8 @@ export const css = `
 .actions button { border: 0; border-radius: 6px; padding: 8px 12px; background: #343a40; color: white; font-weight: bold; cursor: pointer; }
 .actions button:hover:enabled { background: #454c54; }
 @media (max-width: 700px) {
+  .side { flex-wrap: nowrap !important; overflow-x: auto !important; }
+  .side > button { flex: none; }
   .dash { flex-direction: column; }
   .side { position: static; height: auto; width: auto; flex-direction: row; flex-wrap: wrap; align-items: center; padding: 10px; overflow: visible; }
   .foot { position: fixed; left: 0; right: 0; bottom: 0; flex-direction: row-reverse; justify-content: space-between; align-items: center; padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px)); background: #101315; z-index: 5; }
@@ -82,14 +88,14 @@ export const css = `
   .dash main { padding: 14px 14px 100px; box-sizing: border-box; width: 100%; }
   .resume { bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
 }
+@media (min-width: 701px) and (max-width: 960px) {
+  .side { width: 88px; padding: 12px 6px; }
+  .side > button { flex-direction: column; gap: 3px; font-size: 11px; justify-content: center; }
+  .side .home img { width: 70px; }
+  .side .tools { flex-direction: column; align-items: center; }
+  .side .me > span:last-child { display: none; }
+}
 `;
-
-const START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
-const cards = [
-  ["online", "Play a friend", "Send an invite link", "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3", true],
-  ["bots", "Play Stockfish", "33 levels, 100 to 3200", START, false],
-  ["puzzles", "Puzzles", "A new checkmate every day", "6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1", false]
-];
 
 export function MiniBoard({ fen }) {
   return (
@@ -156,6 +162,16 @@ export function Menu({ profile, loggedIn, onSelect, onLogout }) {
     return <View pgn={viewing.pgn} color={viewing.color} onClose={() => setViewing(null)} />;
   }
 
+  const play = loggedIn ? "online" : "bots";
+  const daily = PUZZLES[Math.floor(Date.now() / 86400000) % PUZZLES.length];
+  const sections = [
+    ["Play online chess", loggedIn ? "Get a random opponent or invite a friend, from bullet to classical." : "Log in to play people. As a guest you can play Stockfish.", loggedIn ? "Find a game" : "Play the computer", play],
+    ["Solve the daily puzzle", "A new checkmate every day, plus a practice set.", "Solve today's puzzle", "puzzles"],
+    ["Join tournaments", "Tournaments are not available yet.", null, null],
+    ["Analyse your games", loggedIn ? "Open a finished game to review it move by move." : "Log in to keep your games and review them.", "Open game history", loggedIn && "history"],
+    ["Improve with the 1Chess Coach", "Coach comments on your game inside game review. Included with Chess Premium.", "See plans", "pricing"]
+  ];
+
   return (
     <div className="dash">
       <style>{css}</style>
@@ -178,21 +194,36 @@ export function Menu({ profile, loggedIn, onSelect, onLogout }) {
           </div>
         </details>
       )}
-      <main>
-        {!loggedIn && <h2>Welcome, guest</h2>}
-        {!loggedIn && <p style={{ color: "#aaa" }}>Log in to play online and keep your game history.</p>}
-        <div className="cards">
-          {cards.map(([to, title, note, fen, needsLogin]) => (
-            <div key={to} className="card">
-              <MiniBoard fen={fen} />
-              <div style={{ color: "#aaa" }}>{note}</div>
-              <button className="go" disabled={needsLogin && !loggedIn} onClick={() => onSelect(to)}>{title}</button>
+      <main className="hp">
+        <div className="hp-first">
+        <section className="hp-hero">
+          <div>
+            <h1>Master Chess.<br />Your Way.</h1>
+            <p>Play people or Stockfish, solve checkmates and review your games, all in one place.</p>
+            <div className="hp-cta">
+              <button className="hp-primary" onClick={() => onSelect(play)}>Play Chess</button>
+              <button className="hp-secondary" onClick={() => document.getElementById("explore").scrollIntoView({ behavior: "smooth" })}>Explore</button>
             </div>
-          ))}
+          </div>
+          <button className="hp-board" onClick={() => onSelect("puzzles")}>
+            <MiniBoard fen={daily.fen} />
+            <span>Today's puzzle: {daily.fen.split(" ")[1] === "w" ? "White" : "Black"} to move</span>
+          </button>
+        </section>
+        <PlatformStats puzzles={PUZZLE_COUNT.toLocaleString("en")} />
         </div>
+        <section id="explore" className="hp-tiles">
+          {sections.filter(([, , action]) => action).map(([title, text, action, to]) => (
+            <button key={title} className="hp-tile" disabled={!to} onClick={() => onSelect(to)}>
+              <h2>{title}</h2>
+              <span>{text}</span>
+              <b>{action}</b>
+            </button>
+          ))}
+        </section>
         {loggedIn && (
           <div className="card" style={{ marginTop: 14 }}>
-            <h3 style={{ margin: 0 }}>Recent games</h3>
+            <div className="hp-head"><h3>Recent games</h3><button onClick={() => onSelect("stats")}>Your stats</button></div>
             {!games.length && <div style={{ color: "#aaa" }}>No finished online games yet.</div>}
             {games.map(g => {
               const mine = g.white === id ? "White" : "Black";

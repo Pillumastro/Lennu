@@ -123,8 +123,8 @@ const MODES = [["bullet", "Bullet"], ["blitz", "Blitz"], ["rapid", "Rapid"], ["c
 const TABS = ["Overview", "Ratings", "Games", "Achievements", "Clubs"];
 const PAGE = 1000; // Supabase returns at most this many rows per request
 
-export default function Profile({ profile, onSaved, onSelect, onLogout }) {
-  const [tab, setTab] = useState("Overview");
+export default function Profile({ profile, onSaved, onSelect, onLogout, initialTab = "Overview" }) {
+  const [tab, setTab] = useState(initialTab);
   const [mode, setMode] = useState("");
   const [games, setGames] = useState(null);
   const [error, setError] = useState("");
@@ -169,7 +169,7 @@ export default function Profile({ profile, onSaved, onSelect, onLogout }) {
   if (mode === "customize") return (
     <div className="dash">
       <style>{css + tabCss}</style>
-      <SideBar profile={profile} loggedIn active="profile" onSelect={onSelect} onLogout={onLogout} />
+      <SideBar profile={profile} loggedIn active={tab === "Ratings" ? "leaderboard" : "profile"} onSelect={onSelect} onLogout={onLogout} />
       <main><Customize profile={profile} onClose={close} /></main>
     </div>
   );
@@ -205,7 +205,7 @@ export default function Profile({ profile, onSaved, onSelect, onLogout }) {
   return (
     <div className="dash">
       <style>{css + tabCss}</style>
-      <SideBar profile={profile} loggedIn active="profile" onSelect={onSelect} onLogout={onLogout} />
+      <SideBar profile={profile} loggedIn active={tab === "Ratings" ? "leaderboard" : "profile"} onSelect={onSelect} onLogout={onLogout} />
       <main>
         <header className="pbox pcard">
           <Banner path={perks?.banner_path} height={160} style={{ borderRadius: 8, marginBottom: 16 }} />
