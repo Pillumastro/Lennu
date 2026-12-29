@@ -4,6 +4,7 @@ import Logo from "./Logo";
 import Review from "./Review";
 import Analysis from "./Analysis";
 import SideBar from "./SideBar";
+import Stats from "./Stats";
 import HistoryBoard from "./HistoryBoard";
 import { loadBotGames } from "./saves";
 import PlayerProfile from "./PlayerProfile";
@@ -247,7 +248,6 @@ export function Records({ userId, view, onBack }) {
     return { id: g.id, pgn: g.pgn, outcome, opponent, mine, date: new Date(g.created_at).toLocaleDateString() };
   });
   const finished = rows.filter(r => r.outcome !== "Unfinished");
-  const count = o => finished.filter(r => r.outcome === o).length;
 
   // History also lists bot games; Stats stays online-only
   const bots = loadBotGames(userId).map(g => ({
@@ -269,15 +269,7 @@ export function Records({ userId, view, onBack }) {
         {error && <p style={{ color: "#f0c674" }}>Could not load games: {error}</p>}
         {!games && !error && <p>Loading...</p>}
         {games && !(view === "history" ? all : finished).length && <p>No finished games yet. Play a game to get started.</p>}
-        {view === "stats" && finished.length > 0 && (
-          <>
-            <p>Games played: {finished.length}</p>
-            <p>Wins: {count("Win")}</p>
-            <p>Losses: {count("Loss")}</p>
-            <p>Draws: {count("Draw")}</p>
-            <p>Win rate: {Math.round(100 * count("Win") / finished.length)}%</p>
-          </>
-        )}
+        {view === "stats" && finished.length > 0 && <Stats games={finished} />}
         {view === "history" && all.map(r => (
           <div key={r.id} style={{ ...item, cursor: "default" }}>
             {r.outcome} vs{" "}
