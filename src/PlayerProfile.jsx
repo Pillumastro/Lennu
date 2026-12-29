@@ -41,7 +41,7 @@ export default function PlayerProfile({ player, onClose, onEdit, noGames, compac
 
   if (review) return (
     <div style={{ position: "fixed", inset: 0, overflow: "auto", zIndex: 20 }}>
-      <Review pgn={review.pgn} color={review.white === player.id ? "w" : "b"} onClose={() => setReview(null)} />
+      <Review coach={false} pgn={review.pgn} color={review.white === player.id ? "w" : "b"} onClose={() => setReview(null)} />
     </div>
   );
 

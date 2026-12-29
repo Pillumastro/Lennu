@@ -8,6 +8,7 @@ import { getSpeed } from "./slide";
 import { getPref } from "./prefs";
 import { DAILY_REVIEWS } from "./reviewLimit";
 import ReviewGate from "./ReviewGate";
+import Coach from "./Coach";
 import "./review.css";
 
 const text = e => e.mate != null ? (e.mate === 0 ? "#" : `M${Math.abs(e.mate)}`) : (e.cp > 0 ? "+" : "") + (e.cp / 100).toFixed(1);
@@ -146,7 +147,7 @@ export default function Review(props) {
   );
 }
 
-function ReviewScreen({ pgn, color = "w", onClose, left }) {
+function ReviewScreen({ pgn, color = "w", onClose, left, coach = true }) {
   const { moves, fens, ended } = useMemo(() => {
     const game = new Chess();
     game.loadPgn(pgn || "");
@@ -259,6 +260,7 @@ function ReviewScreen({ pgn, color = "w", onClose, left }) {
           <div className="rv-status" aria-live="polite">
             {failed ? "Stockfish could not load. Reload the page to try again." : analysed < fens.length ? <>Analysing position {analysed + 1} of {fens.length}<progress value={analysed} max={fens.length} /></> : "Analysis complete"}
           </div>
+          {coach && <Coach moves={moves} evals={evals} color={color} ready={analysed === fens.length} onPick={go} />}
           <OpeningName moves={moves.slice(0, ply).map(m => m.san)} />
           <div className="rv-card">
             <strong>{played ? `${played.san}${kind ? ` is ${kind === "Book" ? "a book move" : kind === "Best" ? "the best move" : kind === "Inaccuracy" ? "an inaccuracy" : kind === "Excellent" ? "excellent" : kind === "Good" || kind === "Great" ? `a ${kind.toLowerCase()} move` : `a ${kind.toLowerCase()}`}` : ""}` : "Starting position"}</strong>
