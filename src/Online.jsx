@@ -3,6 +3,7 @@ import GameShell from "./GameShell";
 import PlayerTags from "./PlayerTags";
 import Review from "./Review";
 import GameActions from "./GameActions";
+import RatingStake from "./RatingStake";
 import { useState, useEffect, useRef } from "react";
 import { Chess } from "chess.js";
 import { useMoveSound, warnSound } from "./sounds";
@@ -355,12 +356,15 @@ export default function Online({ userId, onExit, menu }) {
           <Captured chess={board} color={color} />
           <PlayerBar {...mine} time={timeLeft(color)} turn={myTurn} onOpen={setViewing} />
         </div>
-        {game && <GameInfo chess={chess} color={color} playing={playing} at={at} onPick={goTo} />}
+        {game && <div style={{ width: 240, maxWidth: "100%", display: "flex", flexDirection: "column", gap: 10 }}>
+          <GameInfo chess={chess} color={color} playing={playing} at={at} onPick={goTo} />
+          <RatingStake game={game} userId={userId} color={color} players={players} />
+          <GameActions game={game} chess={chess} userId={userId} color={color} now={() => Date.now() + skew}
+            onAction={offer} onResign={resign} onReview={() => setReviewing(true)} onOpenRematch={openRematch} />
+        </div>}
         {!gameId && <div style={{ width: 320, maxWidth: "100%" }}><TimePicker onStart={createGame} busy={busy} /></div>}
         </div>
       )}
-      {game && <GameActions game={game} chess={chess} userId={userId} color={color} now={() => Date.now() + skew}
-        onAction={offer} onResign={resign} onReview={() => setReviewing(true)} onOpenRematch={openRematch} />}
       {viewing && <PlayerProfile player={viewing} noGames={playing} onClose={() => setViewing(null)} />}
       <button style={{ ...btn, background: "#343a40", marginTop: 20 }} onClick={leave}>Back</button>
     </div>
