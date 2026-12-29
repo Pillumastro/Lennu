@@ -35,7 +35,7 @@ function pick(moves, spread) {
 
 // Runs Stockfish in a Web Worker so the page stays responsive.
 // Returns a function that cancels the search.
-export function think(history, elo, onMove, onError) {
+export function think(history, elo, onMove, onError, time) {
   const weak = weakLevel(elo);
   const found = [];
   const worker = new Worker("/stockfish/stockfish-19-lite-single.js");
@@ -63,7 +63,7 @@ export function think(history, elo, onMove, onError) {
       send("isready");
     } else if (line === "readyok") {
       send(`position startpos${history.length ? " moves " + history.join(" ") : ""}`);
-      send(weak ? `go depth ${weak.depth}` : `go movetime ${elo === 3200 ? 2000 : 1000}`);
+      send(weak ? `go depth ${weak.depth}` : `go movetime ${time ?? (elo === 3200 ? 2000 : 1000)}`);
     } else if (weak && line.startsWith("info")) {
       const m = line.match(/ multipv (\d+) .*?score (cp|mate) (-?\d+).* pv (\S+)/);
       if (!m) return;

@@ -153,11 +153,14 @@ export default function Bots({ onExit, profile, menu }) {
   const hintLevel = hint.fen === fen && started && !over && myTurn && !past ? hint.level : 0;
   const hintMove = hintLevel && best.fen === fen ? best.move : "";
   const searching = hintLevel > 0 && !hintMove;
-  // Always asks at full strength, whatever level the bot plays at
+  // Scouts the position as soon as it is your turn, so the hint is ready before you ask
+  const scouting = started && !over && myTurn;
+  const broke = useRef(false); // a failed search is tried again on the next click
+  const [tries, setTries] = useState(0);
   useEffect(() => {
-    if (!searching) return;
-    return think(history, 3200, move => setBest({ fen, move }), () => setHint({ fen: "", level: 0 }));
-  }, [searching, fen]);
+    if (!scouting || best.fen === fen) return;
+    return think(history, 3200, move => setBest({ fen, move }), () => { broke.current = true; setHint({ fen: "", level: 0 }); }, 700);
+  }, [scouting, fen, tries]);
 
   // Asks Stockfish for a move; cleanup cancels it after undo, resign or leaving
   useEffect(() => {
@@ -304,7 +307,7 @@ export default function Bots({ onExit, profile, menu }) {
           {over && history.length > 0 && <button className="bp-button bp-primary" onClick={() => setReviewing(true)}>Review game</button>}
           {failed && <button className="bp-button" onClick={() => setFailed(false)}>Try again</button>}
           {!over && (
-            <button className="bp-button" disabled={!myTurn || past || hintLevel === 2} onClick={() => setHint({ fen, level: hintLevel + 1 })}>
+            <button className="bp-button" disabled={!myTurn || past || hintLevel === 2} onClick={() => { if (broke.current) { broke.current = false; setTries(tries + 1); } setHint({ fen, level: hintLevel + 1 }); }}>
               <Icon d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.3h6c0-1 .4-1.8 1-2.3A7 7 0 0 0 12 2z" />
               {searching ? "Finding a hint..." : hintLevel ? "Show the square" : "Hint"}
             </button>
