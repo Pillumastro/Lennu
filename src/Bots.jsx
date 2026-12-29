@@ -12,7 +12,7 @@ import { premoveTargets } from "./premove";
 import Square, { wood, squareProps, castleTarget } from "./Square";
 import PromotionPicker, { usePromotion, isPromotion } from "./PromotionPicker";
 import { supabase } from "./supabase";
-import { LEVELS, think, toMove } from "./engine";
+import { LEVELS, think, toMove, scout, warmScout } from "./engine";
 import { loadBot, saveBot, recordBotGame } from "./saves";
 import "./bots.css";
 import { useBrowse, Captured } from "./browse";
@@ -154,12 +154,13 @@ export default function Bots({ onExit, profile, menu }) {
   const hintMove = hintLevel && best.fen === fen ? best.move : "";
   const searching = hintLevel > 0 && !hintMove;
   // Scouts the position as soon as it is your turn, so the hint is ready before you ask
+  useEffect(warmScout, []); // loads before the first turn
   const scouting = started && !over && myTurn;
   const broke = useRef(false); // a failed search is tried again on the next click
   const [tries, setTries] = useState(0);
   useEffect(() => {
     if (!scouting || best.fen === fen) return;
-    return think(history, 3200, move => setBest({ fen, move }), () => { broke.current = true; setHint({ fen: "", level: 0 }); }, 700);
+    return scout(history, move => setBest({ fen, move }), () => { broke.current = true; setHint({ fen: "", level: 0 }); });
   }, [scouting, fen, tries]);
 
   // Asks Stockfish for a move; cleanup cancels it after undo, resign or leaving

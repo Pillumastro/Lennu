@@ -89,3 +89,51 @@ export function think(history, elo, onMove, onError, time) {
 }
 
 export const toMove = uci => ({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
+
+// The hint engine. It is loaded once and kept running, because starting Stockfish is the slow part.
+let scoutWorker, ready = false, waiting = null, running = null;
+
+function next() {
+  if (!ready || running || !waiting) return;
+  [running, waiting] = [waiting, null];
+  const { history } = running;
+  scoutWorker.postMessage(`position startpos${history.length ? " moves " + history.join(" ") : ""}`);
+  scoutWorker.postMessage("go movetime 400");
+}
+
+export function warmScout() {
+  if (scoutWorker) return;
+  scoutWorker = new Worker("/stockfish/stockfish-19-lite-single.js");
+  scoutWorker.onerror = () => {
+    const jobs = [running, waiting];
+    scoutWorker.terminate();
+    scoutWorker = running = waiting = null;
+    ready = false;
+    jobs.forEach(job => job && !job.cancelled && job.onError());
+  };
+  scoutWorker.onmessage = ({ data }) => {
+    const line = String(data);
+    if (line === "uciok") scoutWorker.postMessage("isready");
+    else if (line === "readyok") { ready = true; next(); }
+    else if (line.startsWith("bestmove") && running) {
+      const job = running;
+      running = null;
+      if (!job.cancelled) job.onMove(line.split(" ")[1]);
+      next();
+    }
+  };
+  scoutWorker.postMessage("uci");
+}
+
+// Finds the best move at full strength. Returns a function that cancels the search.
+export function scout(history, onMove, onError) {
+  const job = { history, onMove, onError };
+  warmScout();
+  waiting = job;
+  next();
+  return () => {
+    job.cancelled = true;
+    if (waiting === job) waiting = null;
+    if (running === job) scoutWorker.postMessage("stop");
+  };
+}
