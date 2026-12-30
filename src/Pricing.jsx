@@ -21,6 +21,30 @@ const BURST = Array.from({ length: 28 }, (_, i) => {
   return { "--x": `${Math.round(Math.cos(a) * r)}px`, "--y": `${Math.round(Math.sin(a) * r)}px`, "--s": `${9 + (i % 3) * 6}px`, "--k": i % 5 };
 });
 
+// Rows of the comparison table: feature, Free, Plus, Premium, still being built
+const COMPARE = [
+  ["Play", [
+    ["Online play", "Unlimited", "Unlimited", "Unlimited"],
+    ["Stockfish levels", "All", "All", "All"],
+    ["Daily puzzle", true, true, true],
+    ["Game history", true, true, true]] ],
+  ["Improve", [
+    ["Game reviews", "3 a day", "Unlimited", "Unlimited"],
+    ["Opening explanations", false, true, true],
+    ["Advanced stats", false, true, true, true],
+    ["Deep Stockfish analysis", false, false, true, true],
+    ["Every move explained", false, false, true, true],
+    ["Stats that show weak spots", false, false, true, true],
+    ["Guided training lessons", false, false, true, true]] ],
+  ["Style and comfort", [
+    ["No ads", false, true, true],
+    ["GIF profile, badge colours and emoji", false, true, true],
+    ["Animated picture ring", false, false, true]] ]
+];
+
+const cell = v => v === true ? <span className="pr-yes" role="img" aria-label="Included">✓</span>
+  : v === false ? <span className="pr-no" role="img" aria-label="Not included">–</span> : v;
+
 const SPARKS = [[34, 14, 24], [78, 24, 16], [76, 58, 28], [22, 56, 13]];
 
 export default function Pricing({ loggedIn, onBack }) {
@@ -98,6 +122,22 @@ export default function Pricing({ loggedIn, onBack }) {
         ))}
       </div>
       {!loggedIn && <p className="pr-note">Log in to upgrade.</p>}
+      <div className="pr-compare">
+        <h2>Compare plans</h2>
+        <table>
+          <thead>
+            <tr><th scope="col">Feature</th><th scope="col" className="free">Free</th><th scope="col" className="plus">Plus</th><th scope="col" className="premium">Premium</th></tr>
+          </thead>
+          {COMPARE.map(([group, rows]) => (
+            <tbody key={group}>
+              <tr className="pr-group"><th colSpan={4} scope="colgroup">{group}</th></tr>
+              {rows.map(([name, free, plus, premium, soon]) => (
+                <tr key={name}><th scope="row">{name} {soon && <em>soon</em>}</th><td>{cell(free)}</td><td>{cell(plus)}</td><td>{cell(premium)}</td></tr>
+              ))}
+            </tbody>
+          ))}
+        </table>
+      </div>
     </div>
   );
 }
