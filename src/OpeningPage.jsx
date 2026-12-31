@@ -1,7 +1,7 @@
 // The page behind the book button: one for every line in openings.json
 import { useEffect, useState } from "react";
 import { Chess } from "chess.js";
-import Square, { wood } from "./Square";
+import Square, { wood, lastSide } from "./Square";
 import { ideaFor } from "./explain";
 
 export default function OpeningPage({ line }) {
@@ -38,7 +38,7 @@ export default function OpeningPage({ line }) {
             {game.board().flatMap((row, r) => row.map((piece, c) => {
               const square = "abcdefgh"[c] + (8 - r), light = (r + c) % 2 === 0;
               return (
-                <div key={square} className="cg-wrap" style={{ aspectRatio: 1, display: "flex", position: "relative", background: wood(light, last && (last.from === square || last.to === square)) }}>
+                <div key={square} className="cg-wrap" style={{ aspectRatio: 1, display: "flex", position: "relative", background: wood(light, false, lastSide(last, square)) }}>
                   <Square piece={piece} square={square} index={r * 8 + c} light={light} />
                 </div>
               );

@@ -9,7 +9,7 @@ import { useMoveSound } from "./sounds";
 import { getPref } from "./prefs";
 import { useSlide, getSpeed } from "./slide";
 import { premoveTargets } from "./premove";
-import Square, { wood, squareProps, castleTarget } from "./Square";
+import Square, { wood, squareProps, castleTarget, lastSide } from "./Square";
 import PromotionPicker, { usePromotion, isPromotion } from "./PromotionPicker";
 import { supabase } from "./supabase";
 import { LEVELS, think, toMove, scout, warmScout } from "./engine";
@@ -276,7 +276,7 @@ export default function Bots({ onExit, profile, menu }) {
                 <div key={square} className="cg-wrap" {...squareProps(square, clickSquare, !past && !over && piece?.color === color)} style={{
                   width: size, height: size, display: "flex", justifyContent: "center", alignItems: "center",
                   position: "relative", cursor: "pointer", touchAction: "none", userSelect: "none",
-                  background: wood(light, (!past && selected === square) || promotion?.from === square || promotion?.to === square),
+                  background: wood(light, (!past && selected === square) || promotion?.from === square || promotion?.to === square, lastSide(board.history({ verbose: true }).at(-1), square)),
                   color: piece?.color === "w" ? "#fff" : "#111",
                   textShadow: piece?.color === "w" ? "1px 2px 3px #333" : "none"
                 }}>

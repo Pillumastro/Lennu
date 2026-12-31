@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Chess } from "chess.js";
-import Square, { wood, squareProps } from "./Square";
+import Square, { wood, squareProps, lastSide } from "./Square";
 import PromotionPicker, { usePromotion, isPromotion } from "./PromotionPicker";
 import { chance } from "./classify";
 import ReviewGate from "./ReviewGate";
@@ -107,7 +107,7 @@ function AnalysisScreen({ pgn, color = "w", onClose, left }) {
             <div className="rv-board">
               {cells.map(({ piece, square, light }, i) => (
                 <div key={square} className="cg-wrap rv-square" {...squareProps(square, click, piece?.color === game.turn())}
-                  style={{ touchAction: "none", background: wood(light, square === selected || square === promotion?.from || square === promotion?.to || square === last?.from || square === last?.to) }}>
+                  style={{ touchAction: "none", background: wood(light, square === selected || square === promotion?.from || square === promotion?.to, lastSide(last, square)) }}>
                   <Square piece={piece} square={square} index={i} light={light} dot={targets.includes(square)} />
                 </div>
               ))}

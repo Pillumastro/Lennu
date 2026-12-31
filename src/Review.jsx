@@ -1,7 +1,7 @@
 import { OpeningName } from "./Openings";
 import { useState, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { Chess } from "chess.js";
-import Square, { wood } from "./Square";
+import Square, { wood, lastSide } from "./Square";
 import { KINDS, chance, classify, exchange } from "./classify";
 import { playMove, soundOn, setSound } from "./sounds";
 import { getSpeed } from "./slide";
@@ -276,7 +276,7 @@ function ReviewScreen({ pgn, color = "w", onClose, left, coach = true }) {
                 <div key={square} data-at={square} className="cg-wrap rv-square" style={{ background: !comparing && kind === "Great" && (played.from === square || played.to === square)
                   // A see-through wash of the badge colour over the wood, behind the piece
                   ? `linear-gradient(${KINDS.Great[1]}99, ${KINDS.Great[1]}99), ${wood(light)}`
-                  : wood(light, played?.from === square || played?.to === square) }}>
+                  : wood(light, false, lastSide(played, square)) }}>
                   <Square piece={piece} square={square} index={i} light={light} />
                   {!comparing && kind && played.to === square && <Badge kind={kind} />}
                 </div>

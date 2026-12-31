@@ -10,7 +10,7 @@ import { useMoveSound, warnSound } from "./sounds";
 import { getPref } from "./prefs";
 import { useSlide } from "./slide";
 import { premoveTargets } from "./premove";
-import Square, { wood, squareProps, castleTarget } from "./Square";
+import Square, { wood, squareProps, castleTarget, lastSide } from "./Square";
 import PromotionPicker, { usePromotion, isPromotion } from "./PromotionPicker";
 import { supabase } from "./supabase";
 import Avatar from "./Avatar";
@@ -338,7 +338,7 @@ export default function Online({ userId, onExit, menu }) {
               <div key={square} className="cg-wrap" {...squareProps(square, click, !past && playing && piece?.color === color)} style={{
                 height: "min(calc((100vw - 64px - var(--side, 0px)) / 8), 12vh, 100px)", display: "flex", justifyContent: "center", alignItems: "center",
                 position: "relative", cursor: "pointer", touchAction: "none", userSelect: "none",
-                background: wood(light, (!past && selected === square) || promotion?.from === square || promotion?.to === square),
+                background: wood(light, (!past && selected === square) || promotion?.from === square || promotion?.to === square, lastSide(board.history({ verbose: true }).at(-1), square)),
                 color: piece?.color === "w" ? "#fff" : "#111",
                 textShadow: piece?.color === "w" ? "1px 2px 3px #333" : "none"
               }}>

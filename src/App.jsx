@@ -5,10 +5,10 @@ import Flag, { CountrySelect } from "./Flag";
 import { useState, useEffect } from "react";
 import { Chess } from "chess.js";
 import { useMoveSound } from "./sounds";
-import { useSlide } from "./slide";
+import { useSlide, setSpeed } from "./slide";
 import { loadPractice, savePractice, clearSaves } from "./saves";
 import { clearMarks } from "./marks";
-import Square, { wood, squareProps, castleTarget } from "./Square";
+import Square, { wood, squareProps, castleTarget, lastSide } from "./Square";
 import PromotionPicker, { usePromotion, isPromotion } from "./PromotionPicker";
 import { supabase } from "./supabase";
 import Online from "./Online";
@@ -172,7 +172,13 @@ function App() {
 
       if (result.error) {
         setMessage(result.error.message);
-      } else if (!result.data.session) {
+        return;
+      }
+
+      // New accounts start on Fast, unless this device asks for less motion
+      if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) setSpeed(200);
+
+      if (!result.data.session) {
         setMessage("Account created! Check your email to confirm your account.");
       } else {
         setMessage("Account created successfully!");
@@ -506,7 +512,7 @@ function App() {
                     className="cg-wrap"
                     {...squareProps(square, clickSquare, piece?.color === game.turn())}
                     style={{
-                      background: wood(light, isSelected),
+                      background: wood(light, isSelected, lastSide(game.history({ verbose: true }).at(-1), square)),
                       width: "min(calc((100vw - 64px - var(--side, 0px)) / 8), 12vh, 100px)",
                       height: "min(calc((100vw - 64px - var(--side, 0px)) / 8), 12vh, 100px)",
                       display: "flex",

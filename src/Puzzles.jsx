@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { Chess } from "chess.js";
 import GameShell from "./GameShell";
-import Square, { wood, squareProps, castleTarget } from "./Square";
+import Square, { wood, squareProps, castleTarget, lastSide } from "./Square";
 import PromotionPicker, { usePromotion, isPromotion } from "./PromotionPicker";
 import { useMoveSound } from "./sounds";
 import { useSlide } from "./slide";
@@ -176,7 +176,7 @@ export default function Puzzles({ profile, loggedIn, onSelect }) {
           {cells.map(({ piece, square, light }, i) => (
             <div key={square} className="cg-wrap" {...squareProps(square, click, myTurn && piece?.color === me)} style={{
               width: size, height: size, position: "relative", display: "flex", cursor: "pointer", touchAction: "none", userSelect: "none",
-              background: wood(light, selected === square || hinted === square || promotion?.from === square || promotion?.to === square || lastMove?.from === square || lastMove?.to === square)
+              background: wood(light, selected === square || hinted === square || promotion?.from === square || promotion?.to === square, lastSide(lastMove, square))
             }}>
               <Square piece={piece} square={square} index={i} light={light} dot={targets.includes(square)} />
               {wrong?.square === square && <span key={wrong.n} className="pz-miss" />}

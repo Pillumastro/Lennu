@@ -6,8 +6,13 @@ import { PIECES, THEMES, getPref } from "./prefs";
 const PIECE_CSS = "https://cdn.jsdelivr.net/npm/chessground@9.2.1/assets/chessground.cburnett.css";
 const names = { k: "king", q: "queen", r: "rook", b: "bishop", n: "knight", p: "pawn" };
 
-export function wood(light, selected) {
+// Last move: a faint square where the piece left, a stronger one where it landed
+const LAST = { from: ["#d8c36a", "#a98f45"], to: ["#c9b13c", "#b59a2c"] };
+export const lastSide = (move, square) => move?.to === square ? "to" : move?.from === square ? "from" : null;
+
+export function wood(light, selected, last) {
   if (selected) return "#baca44";
+  if (last) return LAST[last][light ? 0 : 1];
   const theme = THEMES[getPref("theme")] ?? THEMES.wood;
   const colour = theme.colours[light ? 0 : 1];
   // "fixed" makes each square show a different part of the grain
