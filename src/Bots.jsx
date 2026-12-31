@@ -8,7 +8,7 @@ import { Chess } from "chess.js";
 import { useMoveSound } from "./sounds";
 import { getPref } from "./prefs";
 import { useSlide } from "./slide";
-import { premoveTargets } from "./premove";
+import { premoveTargets, premoved } from "./premove";
 import Square, { wood, squareProps, castleTarget, lastSide } from "./Square";
 import PromotionPicker, { usePromotion, isPromotion } from "./PromotionPicker";
 import { supabase } from "./supabase";
@@ -130,20 +130,22 @@ export default function Bots({ onExit, profile, menu }) {
   useMoveSound(board);
   useSlide(board);
   useEffect(() => saveBot({ elo, color, pref, started, history, resigned, gameId }), [elo, color, pref, started, history, resigned, gameId]);
-  const [premove, setPremove] = useState(null);
+  const [queue, setQueue] = useState([]); // premoves, played one per turn
+  const virtual = premoved(game, queue);
 
   // Plays the premove once it is your turn, if it is legal by then
   useEffect(() => {
-    if (!premove || !myTurn || over) return;
+    if (!queue.length || !myTurn || over || promotion) return;
     const timer = setTimeout(() => {
+      const [premove, ...rest] = queue;
       const to = castleTarget(game, premove.from, premove.to);
       const move = game.moves({ square: premove.from, verbose: true }).find(m => m.to === to);
       if (move?.promotion) askPromotion(premove.from, to); // a premove still lets you choose
       else if (move) setHistory([...history, premove.from + to]);
-      setPremove(null);
+      setQueue(move ? rest : []); // if one is not possible, the ones after it are dropped
     }, 50);
     return () => clearTimeout(timer);
-  }, [premove, myTurn, over, game, history]);
+  }, [queue, myTurn, over, game, history]);
 
 
   // Hint: first click marks the piece to move, second draws an arrow to its square
@@ -177,7 +179,7 @@ export default function Bots({ onExit, profile, menu }) {
 
   function reset() {
     setGameId(String(Date.now()));
-    setPremove(null);
+    setQueue([]);
     setHistory([]);
     setSelected(null);
     cancelPromotion();
@@ -218,13 +220,14 @@ export default function Bots({ onExit, profile, menu }) {
     if (over || promotion) return;
     if (!myTurn) {
       if (!getPref("premoves")) return;
-      setPremove(null);
-      if (!premove && premoveTargets(game, selected).includes(square)) {
-        setPremove({ from: selected, to: square });
+      if (premoveTargets(virtual, selected).includes(square)) {
+        setQueue([...queue, { from: selected, to: square }]);
         setSelected(null);
-      } else setSelected(game.get(square)?.color === color ? square : null);
+      } else if (virtual.get(square)?.color === color) setSelected(square);
+      else { setQueue([]); setSelected(null); } // clicking elsewhere cancels them all
       return;
     }
+    setQueue([]);
     const to = castleTarget(game, selected, square);
     const move = targets.find(m => m.to === to);
     if (move?.promotion) { askPromotion(selected, to); setSelected(null); }
@@ -236,7 +239,7 @@ export default function Bots({ onExit, profile, menu }) {
   const keep = history.length - (myTurn ? 2 : 1);
   function undo() {
     live();
-    setPremove(null);
+    setQueue([]);
     setHistory(history.slice(0, keep));
     setSelected(null);
     cancelPromotion();
@@ -268,13 +271,13 @@ export default function Bots({ onExit, profile, menu }) {
           <BotPlayer bot elo={elo} />
           <Captured chess={board} color={color === "w" ? "b" : "w"} />
           {past && <div style={{ margin: "8px 0" }}><button onClick={live} style={{ background: "#f0c674", border: "none", borderRadius: 7, padding: "8px 12px", cursor: "pointer" }}>Viewing an earlier move. Back to current</button></div>}
-          <div style={{ display: "grid", gridTemplateColumns: `repeat(8, ${size})`, border: "5px solid #262a2d", position: "relative", width: "fit-content" }}>
+          <div onContextMenu={e => { e.preventDefault(); setQueue([]); setSelected(null); }} style={{ display: "grid", gridTemplateColumns: `repeat(8, ${size})`, border: "5px solid #262a2d", position: "relative", width: "fit-content" }}>
             {squares.map(({ piece, square, light }, index) => {
-              const target = past ? false : myTurn ? targets.some(m => m.to === square) : !over && premoveTargets(game, selected).includes(square);
-              const ghost = !past && !over && premove?.to === square;
-              const shown = ghost ? game.get(premove.from) : !past && !over && premove?.from === square ? null : piece;
+              const target = past ? false : myTurn ? targets.some(m => m.to === square) : !over && premoveTargets(virtual, selected).includes(square);
+              const shown = !past && !over && queue.length ? virtual.get(square) : piece;
+              const ghost = !past && !over && !!shown && queue.some(m => m.to === square);
               return (
-                <div key={square} className="cg-wrap" {...squareProps(square, clickSquare, !past && !over && piece?.color === color)} style={{
+                <div key={square} className="cg-wrap" {...squareProps(square, clickSquare, !past && !over && shown?.color === color)} style={{
                   width: size, height: size, display: "flex", justifyContent: "center", alignItems: "center",
                   position: "relative", cursor: "pointer", touchAction: "none", userSelect: "none",
                   background: wood(light, (!past && selected === square) || promotion?.from === square || promotion?.to === square, lastSide(lastMove, square)),
@@ -287,7 +290,7 @@ export default function Bots({ onExit, profile, menu }) {
               );
             })}
             {hintLevel === 2 && hintMove && <Arrow move={hintMove} flip={color === "b"} />}
-            {promotion && <PromotionPicker chess={game} move={promotion} flipped={color === "b"} onCancel={cancelPromotion}
+            {promotion && <PromotionPicker chess={game} move={promotion} flipped={color === "b"} onCancel={() => { cancelPromotion(); setQueue([]); }}
               onPick={p => play(promotion.from + promotion.to + p)} />}
           </div>
           <Captured chess={board} color={color} />
@@ -318,7 +321,7 @@ export default function Bots({ onExit, profile, menu }) {
             <button className="bp-button bp-undo" disabled={keep < 0 || resigned} onClick={undo}>
               <Icon d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3" />Undo
             </button>
-            <ResignButton disabled={over} style={resignStyle} onResign={() => { setResigned(true); setPremove(null); cancelPromotion(); setSelected(null); }}>
+            <ResignButton disabled={over} style={resignStyle} onResign={() => { setResigned(true); setQueue([]); cancelPromotion(); setSelected(null); }}>
               <Icon d="M5 21V4M5 4h11l-2 4 2 4H5" />Resign
             </ResignButton>
           </div>

@@ -26,3 +26,27 @@ export function premoveTargets(chess, from) {
   }
   return out;
 }
+
+// The board as it would look after every queued premove, one on top of the other
+export function premoved(chess, queue) {
+  if (!queue.length) return chess;
+  const pieces = new Map(chess.board().flat().filter(Boolean).map(p => [p.square, p]));
+  const shift = (from, to) => {
+    const piece = pieces.get(from);
+    if (!piece) return;
+    pieces.delete(from);
+    pieces.set(to, piece.type === "p" && (to[1] === "1" || to[1] === "8") ? { ...piece, type: "q" } : piece);
+  };
+  for (const { from, to } of queue) {
+    const piece = pieces.get(from), other = pieces.get(to);
+    const rank = from[1];
+    // Castling, whether dropped on the rook or two squares over, moves the rook too
+    const onRook = piece?.type === "k" && other?.type === "r" && other.color === piece.color;
+    if (piece?.type === "k" && from[0] === "e" && to[1] === rank && (onRook || to[0] === "g" || to[0] === "c")) {
+      const short = to[0] > "e";
+      shift(from, (short ? "g" : "c") + rank);
+      shift((short ? "h" : "a") + rank, (short ? "f" : "d") + rank);
+    } else shift(from, to);
+  }
+  return { get: square => pieces.get(square) };
+}
