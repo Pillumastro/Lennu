@@ -4,7 +4,7 @@ import PlayerTags from "./PlayerTags";
 import Review from "./Review";
 import GameActions from "./GameActions";
 import RatingStake from "./RatingStake";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { Chess } from "chess.js";
 import { useMoveSound, warnSound } from "./sounds";
 import { getPref } from "./prefs";
@@ -132,8 +132,12 @@ export default function Online({ userId, onExit, menu }) {
     onExit();
   }
 
-  const chess = new Chess();
-  if (game?.pgn) chess.loadPgn(game.pgn);
+  // Rebuilt only when the moves change, not on every clock tick
+  const chess = useMemo(() => {
+    const next = new Chess();
+    if (game?.pgn) next.loadPgn(game.pgn);
+    return next;
+  }, [game?.pgn]);
   const color = game && game.white !== userId ? "b" : "w";
   const myTurn = game?.status === "active" && chess.turn() === color;
   const targets = selected ? chess.moves({ square: selected, verbose: true }).map(m => m.to) : [];
@@ -303,6 +307,7 @@ export default function Online({ userId, onExit, menu }) {
   let cells = board.board().flatMap((row, r) =>
     row.map((piece, c) => ({ piece, square: "abcdefgh"[c] + (8 - r), light: (r + c) % 2 === 0 })));
   if (color === "b") cells = cells.reverse();
+  const lastMove = board.history({ verbose: true }).at(-1); // once per redraw, not once per square
 
   const mine = { player: players[userId], side: game ? (color === "w" ? "White" : "Black") : "" };
   const theirs = { player: players[color === "w" ? black : white], side: game ? (color === "w" ? "Black" : "White") : "" };
@@ -338,7 +343,7 @@ export default function Online({ userId, onExit, menu }) {
               <div key={square} className="cg-wrap" {...squareProps(square, click, !past && playing && piece?.color === color)} style={{
                 height: "min(calc((100vw - 64px - var(--side, 0px)) / 8), 12vh, 100px)", display: "flex", justifyContent: "center", alignItems: "center",
                 position: "relative", cursor: "pointer", touchAction: "none", userSelect: "none",
-                background: wood(light, (!past && selected === square) || promotion?.from === square || promotion?.to === square, lastSide(board.history({ verbose: true }).at(-1), square)),
+                background: wood(light, (!past && selected === square) || promotion?.from === square || promotion?.to === square, lastSide(lastMove, square)),
                 color: piece?.color === "w" ? "#fff" : "#111",
                 textShadow: piece?.color === "w" ? "1px 2px 3px #333" : "none"
               }}>

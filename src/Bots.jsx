@@ -7,7 +7,7 @@ import { useState, useEffect, useMemo, useRef } from "react";
 import { Chess } from "chess.js";
 import { useMoveSound } from "./sounds";
 import { getPref } from "./prefs";
-import { useSlide, getSpeed } from "./slide";
+import { useSlide } from "./slide";
 import { premoveTargets } from "./premove";
 import Square, { wood, squareProps, castleTarget, lastSide } from "./Square";
 import PromotionPicker, { usePromotion, isPromotion } from "./PromotionPicker";
@@ -141,7 +141,7 @@ export default function Bots({ onExit, profile, menu }) {
       if (move?.promotion) askPromotion(premove.from, to); // a premove still lets you choose
       else if (move) setHistory([...history, premove.from + to]);
       setPremove(null);
-    }, getSpeed() + 150);
+    }, 50);
     return () => clearTimeout(timer);
   }, [premove, myTurn, over, game, history]);
 
@@ -258,6 +258,7 @@ export default function Bots({ onExit, profile, menu }) {
   const squares = board.board().flatMap((row, r) =>
     row.map((piece, c) => ({ piece, square: "abcdefgh"[c] + (8 - r), light: (r + c) % 2 === 0 })));
   if (color === "b") squares.reverse();
+  const lastMove = board.history({ verbose: true }).at(-1); // once per redraw, not once per square
 
   return (
     <GameShell {...menu} playing={!over} active="bots">
@@ -276,7 +277,7 @@ export default function Bots({ onExit, profile, menu }) {
                 <div key={square} className="cg-wrap" {...squareProps(square, clickSquare, !past && !over && piece?.color === color)} style={{
                   width: size, height: size, display: "flex", justifyContent: "center", alignItems: "center",
                   position: "relative", cursor: "pointer", touchAction: "none", userSelect: "none",
-                  background: wood(light, (!past && selected === square) || promotion?.from === square || promotion?.to === square, lastSide(board.history({ verbose: true }).at(-1), square)),
+                  background: wood(light, (!past && selected === square) || promotion?.from === square || promotion?.to === square, lastSide(lastMove, square)),
                   color: piece?.color === "w" ? "#fff" : "#111",
                   textShadow: piece?.color === "w" ? "1px 2px 3px #333" : "none"
                 }}>

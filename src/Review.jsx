@@ -190,12 +190,19 @@ function ReviewScreen({ pgn, color = "w", onClose, left, coach = true }) {
   const [arrows, setArrows] = useState(() => getPref("bestArrow"));
   const [sound, setOn] = useState(soundOn);
   const board = useRef(null), list = useRef(null), previous = useRef(0);
+  const stepped = useRef(0), fast = useRef(false); // for holding down an arrow key
   const go = n => { setBetter(false); setListed(false); setChoice(null); setPly(Math.max(0, Math.min(moves.length, n))); };
 
   useEffect(() => {
     const onKey = e => {
       const n = { ArrowLeft: ply - 1, ArrowRight: ply + 1, Home: 0, End: moves.length }[e.key];
-      if (n !== undefined) { e.preventDefault(); go(n); }
+      if (n === undefined) return;
+      e.preventDefault();
+      // A held key repeats faster than the board can usefully show
+      if (e.repeat && Date.now() - stepped.current < 90) return;
+      stepped.current = Date.now();
+      fast.current = e.repeat;
+      go(n);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -206,9 +213,11 @@ function ReviewScreen({ pgn, color = "w", onClose, left, coach = true }) {
     const from = previous.current;
     previous.current = ply;
     if (from === ply) return;
+    const skip = fast.current;
+    fast.current = false;
     const forward = ply > from, move = moves[forward ? ply - 1 : from - 1];
-    if (ply) playMove(moves[ply - 1], new Chess(fens[ply]), ended && ply === moves.length);
-    if (Math.abs(ply - from) !== 1 || !getSpeed()) return;
+    if (ply && !skip) playMove(moves[ply - 1], new Chess(fens[ply]), ended && ply === moves.length);
+    if (skip || Math.abs(ply - from) !== 1 || !getSpeed()) return;
     const at = sq => board.current.querySelector(`[data-at="${sq}"]`);
     const start = at(forward ? move.from : move.to), end = at(forward ? move.to : move.from);
     const a = start.getBoundingClientRect(), b = end.getBoundingClientRect();
@@ -226,7 +235,8 @@ function ReviewScreen({ pgn, color = "w", onClose, left, coach = true }) {
   }, [ply]);
 
   const book = useBookLength(moves);
-  const kinds = moves.map((m, i) => i < book ? "Book" : classify(m, evals[i], evals[i + 1]));
+  // Slow to work out, so only redone when the analysis changes, not on every step
+  const kinds = useMemo(() => moves.map((m, i) => i < book ? "Book" : classify(m, evals[i], evals[i + 1])), [moves, evals, book]);
   const played = moves[ply - 1], kind = kinds[ply - 1];
   const bad = ["Inaccuracy", "Mistake", "Blunder"].includes(kind);
   const options = bad ? (evals[ply - 1]?.top ?? []).filter(o => o.move && o.move !== played.lan) : [];
@@ -243,8 +253,8 @@ function ReviewScreen({ pgn, color = "w", onClose, left, coach = true }) {
   const white = current ? chance(current) : 0.5;
   const explanation = listed && !picked && options.length > 0 && evals[ply] ? why(played, evals[ply - 1], evals[ply]) : "";
   const typed = useTyped(explanation);
-  const said = !played ? ""
-    : comment(played, ply, kind, color, bad && evals[ply - 1] && evals[ply] ? why(played, evals[ply - 1], evals[ply]) : "");
+  const said = useMemo(() => !played ? ""
+    : comment(played, ply, kind, color, bad && evals[ply - 1] && evals[ply] ? why(played, evals[ply - 1], evals[ply]) : ""), [played, ply, kind, color, evals]);
   const flip = color === "b";
   const cells = new Chess(fens[shown]).board().flatMap((row, r) =>
     row.map((piece, c) => ({ piece, square: "abcdefgh"[c] + (8 - r), light: (r + c) % 2 === 0 })));
