@@ -216,7 +216,9 @@ function ReviewScreen({ pgn, color = "w", onClose, left, coach = true }) {
     const skip = fast.current;
     fast.current = false;
     const forward = ply > from, move = moves[forward ? ply - 1 : from - 1];
-    if (ply && !skip) playMove(moves[ply - 1], new Chess(fens[ply]), ended && ply === moves.length);
+    // Going back one move plays the sound of the move being taken back
+    const sounded = forward ? ply : from - ply === 1 ? from : ply;
+    if (sounded && !skip) playMove(moves[sounded - 1], new Chess(fens[sounded]), ended && sounded === moves.length);
     if (skip || Math.abs(ply - from) !== 1 || !getSpeed()) return;
     const at = sq => board.current.querySelector(`[data-at="${sq}"]`);
     const start = at(forward ? move.from : move.to), end = at(forward ? move.to : move.from);

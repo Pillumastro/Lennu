@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { getPref } from "./prefs";
+import { Chess } from "chess.js";
 
 let ctx;
 const buffers = {};
@@ -30,17 +31,18 @@ async function play(name) {
   source.start();
 }
 
-// Plays a sound each time one new move appears (not on undo, new game or loading)
+// Plays a sound when one move appears or is taken back (not on new game or loading)
 export function useMoveSound(chess) {
   const count = chess.history().length;
   const before = useRef(null);
   useEffect(() => {
     const previous = before.current;
-    before.current = count;
-    if (previous === null || count !== previous + 1) return;
     const last = chess.history({ verbose: true }).at(-1);
-    const name = soundName(last, chess);
-    play(name).catch(() => {});
+    // The position is remembered so its sound can be replayed when stepping back
+    before.current = { count, last, fen: chess.fen() };
+    if (!previous) return;
+    if (count === previous.count + 1) play(soundName(last, chess)).catch(() => {});
+    else if (count === previous.count - 1 && previous.last) play(soundName(previous.last, new Chess(previous.fen))).catch(() => {});
   }, [count]);
 }
 
