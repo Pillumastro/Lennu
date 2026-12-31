@@ -6,7 +6,7 @@ import GameActions from "./GameActions";
 import RatingStake from "./RatingStake";
 import { useState, useEffect, useRef, useMemo } from "react";
 import { Chess } from "chess.js";
-import { useMoveSound, warnSound } from "./sounds";
+import { useMoveSound, warnSound, premoveSound } from "./sounds";
 import { getPref } from "./prefs";
 import { useSlide } from "./slide";
 import { premoveTargets, premoved } from "./premove";
@@ -293,6 +293,7 @@ export default function Online({ userId, onExit, menu }) {
       if (!getPref("premoves")) return;
       if (premoveTargets(virtual, selected).includes(square)) {
         setQueue([...queue, { from: selected, to: square }]);
+        premoveSound();
         setSelected(null);
       } else if (virtual.get(square)?.color === color) setSelected(square);
       else { setQueue([]); setSelected(null); } // clicking elsewhere cancels them all

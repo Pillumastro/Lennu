@@ -7,7 +7,7 @@ const buffers = {};
 function audio() {
   if (!ctx) {
     ctx = new (window.AudioContext || window.webkitAudioContext)();
-    for (const name of ["move", "capture", "castle", "check", "enpassant", "checkmate"]) {
+    for (const name of ["move", "capture", "castle", "check", "enpassant", "checkmate", "premove"]) {
       buffers[name] = fetch(`/sounds/${name}.wav`).then(r => r.arrayBuffer()).then(data => ctx.decodeAudioData(data));
     }
   }
@@ -52,5 +52,6 @@ function soundName(move, position, ended) {
   return position.isCheck() ? "check" : f.includes("e") ? "enpassant" : f.includes("c") ? "capture" : /[kq]/.test(f) ? "castle" : "move";
 }
 export const playMove = (move, position, ended) => play(soundName(move, position, ended)).catch(() => {});
+export const premoveSound = () => play("premove").catch(() => {});
 export const previewSound = () => play("move").catch(() => {});
 export const warnSound = () => play("check").catch(() => {});

@@ -5,7 +5,7 @@ import Review, { Arrow } from "./Review";
 import ResignButton from "./ResignButton";
 import { useState, useEffect, useMemo, useRef } from "react";
 import { Chess } from "chess.js";
-import { useMoveSound } from "./sounds";
+import { useMoveSound, premoveSound } from "./sounds";
 import { getPref } from "./prefs";
 import { useSlide } from "./slide";
 import { premoveTargets, premoved } from "./premove";
@@ -222,6 +222,7 @@ export default function Bots({ onExit, profile, menu }) {
       if (!getPref("premoves")) return;
       if (premoveTargets(virtual, selected).includes(square)) {
         setQueue([...queue, { from: selected, to: square }]);
+        premoveSound();
         setSelected(null);
       } else if (virtual.get(square)?.color === color) setSelected(square);
       else { setQueue([]); setSelected(null); } // clicking elsewhere cancels them all
