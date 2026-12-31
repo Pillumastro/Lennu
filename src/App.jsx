@@ -1,3 +1,4 @@
+import Turnstile from "./Turnstile";
 import GameShell from "./GameShell";
 import Openings, { OpeningName } from "./Openings";
 import Avatar from "./Avatar";
@@ -67,6 +68,7 @@ function App() {
   const [skill, setSkill] = useState("beginner");
   const [country, setCountry] = useState("");
   const [message, setMessage] = useState("");
+  const [captcha, setCaptcha] = useState("");
 
   const [game, setGame] = useState(loadPractice);
   const [selected, setSelected] = useState(null);
@@ -146,6 +148,8 @@ function App() {
     e.preventDefault();
     setMessage("");
 
+    if (!captcha) return setMessage("Please wait for the security check to finish.");
+
     if (register) {
       const cleanUsername = username.trim();
 
@@ -160,6 +164,7 @@ function App() {
         email,
         password,
         options: {
+          captchaToken: captcha,
           data: {
             username: cleanUsername,
             skill_level: skill,
@@ -188,7 +193,8 @@ function App() {
 
       const result = await supabase.auth.signInWithPassword({
         email,
-        password
+        password,
+        options: { captchaToken: captcha }
       });
 
       setLoading(false);
@@ -354,6 +360,8 @@ function App() {
             placeholder="At least 6 characters"
             style={inputStyle}
           />
+
+          <Turnstile onToken={setCaptcha} />
 
           <button type="submit" style={buttonStyle}>
             {register ? "Sign up" : "Log in"}
