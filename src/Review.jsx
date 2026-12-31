@@ -85,8 +85,9 @@ function useAnalysis(fens) {
         else if (line === "readyok") next();
         else if (line.startsWith("info") && !/bound/.test(line)) {
           const m = line.match(/ score (cp|mate) (-?\d+)/);
-          const move = line.match(/ pv (\S+)/)?.[1];
-          if (m) lines[(line.match(/ multipv (\d+)/)?.[1] ?? 1) - 1] = m[1] === "cp" ? { cp: m[2] * sign(), move } : { mate: m[2] * sign(), cp: 0, move };
+          const pv = line.match(/ pv (.+)/)?.[1].trim().split(" ") ?? [];
+          const move = pv[0];
+          if (m) lines[(line.match(/ multipv (\d+)/)?.[1] ?? 1) - 1] = m[1] === "cp" ? { cp: m[2] * sign(), move, pv } : { mate: m[2] * sign(), cp: 0, move, pv };
         } else if (line.startsWith("bestmove")) {
           store(index, { ...lines[0], second: lines[1], top: lines, best: line.split(" ")[1] });
           next();

@@ -21,6 +21,24 @@ export function exchange(game, square) {
   return Math.max(0, gain);
 }
 
+// Net material for the player after their move and the engine's best line:
+// two moves each, then on until the captures stop
+export function netMaterial(move, line = []) {
+  const game = new Chess(move.after);
+  const worth = m => (VALUE[m.captured] ?? 0) + (m.promotion ? VALUE[m.promotion] - 1 : 0);
+  let net = worth(move), last = move.to;
+  for (let i = 0; i < line.length; i++) {
+    const lan = line[i];
+    const next = game.moves({ verbose: true }).find(m => m.lan === lan);
+    if (!next || (i >= 4 && !next.captured)) break;
+    game.move(next);
+    net += next.color === move.color ? worth(next) : -worth(next);
+    last = next.to;
+  }
+  const pending = exchange(game, last);
+  return net + (game.turn() === move.color ? pending : -pending);
+}
+
 // move: chess.js verbose move. before/after: engine results for the positions around it
 export function classify(move, before, after) {
   if (!before || !after) return null;
@@ -28,6 +46,8 @@ export function classify(move, before, after) {
   const mine = e => side === 1 ? chance(e) : 1 - chance(e);
   const lost = mine(before) - mine(after);
   const best = move.lan === before.best;
+  // Walking into a forced mate that wasn't there before is always a blunder
+  if (!best && after.mate * side < 0 && !(before.mate * side < 0)) return "Blunder";
   if (best || lost < 0.02) {
     const sacrificed = exchange(new Chess(move.after), move.to) - (VALUE[move.captured] ?? 0);
     if (move.piece !== "p" && !move.promotion && sacrificed >= 2 && mine(after) >= 0.45 && mine(before) <= 0.95) return "Brilliant";
@@ -36,5 +56,5 @@ export function classify(move, before, after) {
     const onlyGood = before.second && mine(before) - mine(before.second) >= 0.15;
     return onlyGood && !move.captured ? "Great" : "Best";
   }
-  return lost < 0.02 ? "Excellent" : lost < 0.05 ? "Good" : lost < 0.1 ? "Inaccuracy" : lost < 0.2 ? "Mistake" : "Blunder";
+  return lost < 0.02 ? "Excellent" : lost < 0.05 ? "Good" : lost < 0.1 ? "Inaccuracy" : lost < 0.2 || netMaterial(move, after.pv) >= 0 ? "Mistake" : "Blunder";
 }
