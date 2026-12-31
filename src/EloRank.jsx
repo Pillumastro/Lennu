@@ -1,3 +1,5 @@
+import { useEffect, useState } from "react";
+import { supabase } from "./supabase";
 import "./eloRank.css";
 
 // Each rank runs from min up to (not including) end; Queen is the top rank
@@ -34,10 +36,18 @@ function RankIcon({ name }) {
   );
 }
 
-const MARKS = { win: "+", loss: "−", draw: "=" };
+export default function EloRank({ userId, elo: savedElo }) {
+  // Read again on each visit, so a game just played is included
+  const [latest, setLatest] = useState(null);
+  useEffect(() => {
+    let active = true;
+    supabase.from("profiles").select("*").eq("id", userId).single()
+      .then(({ data }) => active && setLatest(data));
+    return () => { active = false; };
+  }, [userId]);
+  const elo = latest?.elo ?? savedElo;
+  const change = latest?.last_elo_change; // empty until the first rated game is saved
 
-// results: newest first, as [{ id, result: "win" | "loss" | "draw" }]
-export default function EloRank({ elo, results = [] }) {
   let i = RANKS.length - 1;
   while (i > 0 && elo < RANKS[i].min) i--;
   const rank = RANKS[i], prev = RANKS[i - 1], next = RANKS[i + 1];
@@ -57,6 +67,11 @@ export default function EloRank({ elo, results = [] }) {
         <div className="elo-rank-number">
           <b>{elo}</b>
           <small>Your Elo</small>
+          {change != null && (
+            <span className={`elo-rank-change ${change > 0 ? "up" : change < 0 ? "down" : ""}`} title="Last rated game">
+              {change > 0 ? `+${change}` : change < 0 ? `−${-change}` : "0"}
+            </span>
+          )}
         </div>
       </div>
       <div className="elo-rank-bar" aria-hidden="true">
@@ -65,14 +80,6 @@ export default function EloRank({ elo, results = [] }) {
       <div className="elo-rank-ends">
         <span>{prev ? `${prev.name} ${low}` : low}</span>
         <span>{next ? `${next.name} ${high}` : high}</span>
-      </div>
-      <div className="elo-rank-recent">
-        <small>Recent games</small>
-        {results.length ? results.map(({ id, result }) => (
-          <span key={id} className={`elo-rank-result ${result}`} role="img" aria-label={result} title={result}>
-            {MARKS[result]}
-          </span>
-        )) : <small>No finished games yet</small>}
       </div>
     </section>
   );
