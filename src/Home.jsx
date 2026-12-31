@@ -16,6 +16,7 @@ import { loadBot } from "./saves";
 import PUZZLES from "./puzzles.json";
 import History from "./History";
 import PlatformStats from "./PlatformStats";
+import EloRank from "./EloRank";
 import { PUZZLE_COUNT } from "./puzzleCount";
 import "./home.css";
 
@@ -198,6 +199,7 @@ export function Menu({ profile, loggedIn, onSelect, onLogout }) {
         <div className="hp-first">
         <section className="hp-hero">
           <div>
+            {loggedIn && profile?.elo != null && <EloRank elo={profile.elo} />}
             <h1>Master Chess.<br />Your Way.</h1>
             <p>Play people or Stockfish, solve checkmates and review your games, all in one place.</p>
             <div className="hp-cta">

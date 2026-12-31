@@ -1,0 +1,13 @@
+.elo-rank { max-width: 520px; box-sizing: border-box; margin-bottom: 28px; padding: 20px 22px; background: #1b212c; border: 1px solid #323d52; border-radius: 12px; color: #fff; }
+.elo-rank-top { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; }
+.elo-rank-top svg { flex-shrink: 0; }
+.elo-rank-name { flex: 1; min-width: 0; }
+.elo-rank-number { text-align: right; }
+.elo-rank b { display: block; font-size: 26px; font-weight: 800; }
+.elo-rank-number b { font-size: 34px; line-height: 1.1; }
+.elo-rank small { color: #aeb8c8; font-size: 13px; }
+.elo-rank-bar { display: grid; grid-template-columns: 400fr 600fr 700fr 800fr 200fr; column-gap: 2px; }
+.elo-rank-bar i { height: 8px; }
+.elo-rank-labels { margin-top: 8px; font-size: 12px; color: #aeb8c8; }
+.elo-rank-labels span:last-child { text-align: right; }
+.elo-rank-labels .on { color: #fff; font-weight: 700; }
