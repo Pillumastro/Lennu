@@ -6,8 +6,12 @@
 .elo-rank b { display: block; font-size: 26px; font-weight: 800; }
 .elo-rank-number b { font-size: 34px; line-height: 1.1; }
 .elo-rank small { color: #aeb8c8; font-size: 13px; }
-.elo-rank-bar { display: grid; grid-template-columns: 400fr 600fr 700fr 800fr 200fr; column-gap: 2px; }
-.elo-rank-bar i { height: 8px; }
-.elo-rank-labels { margin-top: 8px; font-size: 12px; color: #aeb8c8; }
-.elo-rank-labels span:last-child { text-align: right; }
-.elo-rank-labels .on { color: #fff; font-weight: 700; }
+.elo-rank-bar { height: 8px; border-radius: 4px; overflow: hidden; background: #3a4356; }
+.elo-rank-bar i { display: block; height: 100%; background: #3b82f6; }
+.elo-rank-ends { display: flex; justify-content: space-between; margin-top: 8px; font-size: 12px; color: #aeb8c8; }
+.elo-rank-recent { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 16px; padding-top: 14px; border-top: 1px solid #323d52; }
+.elo-rank-recent small:first-child { margin-right: auto; }
+.elo-rank-result { width: 26px; height: 26px; border-radius: 6px; display: grid; place-items: center; font-size: 20px; font-weight: 800; line-height: 1; }
+.elo-rank-result.win { color: #4ade80; background: #4ade8022; }
+.elo-rank-result.loss { color: #f87171; background: #f8717122; }
+.elo-rank-result.draw { color: #aeb8c8; background: #aeb8c822; }

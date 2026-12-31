@@ -34,10 +34,17 @@ function RankIcon({ name }) {
   );
 }
 
-export default function EloRank({ elo }) {
+const MARKS = { win: "+", loss: "−", draw: "=" };
+
+// results: newest first, as [{ id, result: "win" | "loss" | "draw" }]
+export default function EloRank({ elo, results = [] }) {
   let i = RANKS.length - 1;
   while (i > 0 && elo < RANKS[i].min) i--;
-  const rank = RANKS[i], next = RANKS[i + 1];
+  const rank = RANKS[i], prev = RANKS[i - 1], next = RANKS[i + 1];
+  // The bar runs from the top of the rank below to the top of this one
+  const low = prev ? rank.min - 1 : rank.min;
+  const high = next ? rank.end - 1 : rank.end;
+  const pct = Math.max(0, Math.min(100, (elo - low) / (high - low) * 100));
 
   return (
     <section className="elo-rank" aria-label="Your Elo rank">
@@ -53,13 +60,19 @@ export default function EloRank({ elo }) {
         </div>
       </div>
       <div className="elo-rank-bar" aria-hidden="true">
-        {RANKS.map(r => {
-          const pct = Math.max(0, Math.min(100, (elo - r.min) / (r.end - r.min) * 100));
-          return <i key={r.name} style={{ background: `linear-gradient(90deg, #3b82f6 ${pct}%, #3a4356 ${pct}%)` }} />;
-        })}
+        <i style={{ width: `${pct}%` }} />
       </div>
-      <div className="elo-rank-bar elo-rank-labels" aria-hidden="true">
-        {RANKS.map(r => <span key={r.name} className={r === rank ? "on" : ""}>{r.name}</span>)}
+      <div className="elo-rank-ends">
+        <span>{prev ? `${prev.name} ${low}` : low}</span>
+        <span>{next ? `${next.name} ${high}` : high}</span>
+      </div>
+      <div className="elo-rank-recent">
+        <small>Recent games</small>
+        {results.length ? results.map(({ id, result }) => (
+          <span key={id} className={`elo-rank-result ${result}`} role="img" aria-label={result} title={result}>
+            {MARKS[result]}
+          </span>
+        )) : <small>No finished games yet</small>}
       </div>
     </section>
   );

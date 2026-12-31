@@ -199,7 +199,10 @@ export function Menu({ profile, loggedIn, onSelect, onLogout }) {
         <div className="hp-first">
         <section className="hp-hero">
           <div>
-            {loggedIn && profile?.elo != null && <EloRank elo={profile.elo} />}
+            {loggedIn && profile?.elo != null && <EloRank elo={profile.elo} results={games.map(g => ({
+              id: g.id,
+              result: g.result === "Draw" ? "draw" : g.result?.startsWith(g.white === id ? "White" : "Black") ? "win" : "loss"
+            }))} />}
             <h1>Master Chess.<br />Your Way.</h1>
             <p>Play people or Stockfish, solve checkmates and review your games, all in one place.</p>
             <div className="hp-cta">
