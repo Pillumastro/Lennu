@@ -12,6 +12,7 @@ import Coach from "./Coach";
 import { comment } from "./commentary";
 import { useTyped, Part } from "./Typed";
 import "./review.css";
+import MoveEffect from "./MoveEffect";
 
 const text = e => e.mate != null ? (e.mate === 0 ? "#" : `M${Math.abs(e.mate)}`) : (e.cp > 0 ? "+" : "") + (e.cp / 100).toFixed(1);
 
@@ -137,6 +138,8 @@ const SYMBOLS = {
   Excellent: tick, Good: tick, Inaccuracy: [query(7.6), bang(14.4)], Mistake: query(10), Blunder: [query(6), query(14)]
 };
 
+const special = kind => kind === "Great" || kind === "Brilliant";
+
 const Badge = ({ kind }) => (
   <span className="rv-badge" title={kind} style={{ background: KINDS[kind][1] }}>
     <svg viewBox="0 0 20 20" aria-hidden="true">{SYMBOLS[kind]}</svg>
@@ -220,6 +223,8 @@ function ReviewScreen({ pgn, color = "w", onClose, left, coach = true }) {
     const sounded = forward ? ply : from - ply === 1 ? from : ply;
     if (sounded && !skip) playMove(moves[sounded - 1], new Chess(fens[sounded]), ended && sounded === moves.length);
     if (skip || Math.abs(ply - from) !== 1 || !getSpeed()) return;
+    // Great and brilliant moves have their own leap (MoveEffect)
+    if (forward && special(kinds[ply - 1])) return;
     const at = sq => board.current.querySelector(`[data-at="${sq}"]`);
     const start = at(forward ? move.from : move.to), end = at(forward ? move.to : move.from);
     const a = start.getBoundingClientRect(), b = end.getBoundingClientRect();
@@ -285,11 +290,12 @@ function ReviewScreen({ pgn, color = "w", onClose, left, coach = true }) {
             </div>}
             <div className="rv-board" ref={board}>
               {cells.map(({ piece, square, light }, i) => (
-                <div key={square} data-at={square} className="cg-wrap rv-square" style={{ background: !comparing && kind === "Great" && (played.from === square || played.to === square)
-                  // A see-through wash of the badge colour over the wood, behind the piece
-                  ? `linear-gradient(${KINDS.Great[1]}99, ${KINDS.Great[1]}99), ${wood(light)}`
+                <div key={square} data-at={square} className="cg-wrap rv-square" style={{ background: !comparing && special(kind) && played.from === square
+                  // A see-through wash of the badge colour on the square the piece left
+                  ? `linear-gradient(${KINDS[kind][1]}66, ${KINDS[kind][1]}66), ${wood(light)}`
                   : wood(light, false, lastSide(played, square)) }}>
                   <Square piece={piece} square={square} index={i} light={light} />
+                  {!comparing && special(kind) && played.to === square && <MoveEffect key={`${ply}${kind}`} from={played.from} color={KINDS[kind][1]} duration={getSpeed() && Math.max(getSpeed(), 650)} />}
                   {!comparing && kind && played.to === square && <Badge kind={kind} />}
                 </div>
               ))}
